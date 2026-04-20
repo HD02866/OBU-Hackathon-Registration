@@ -241,9 +241,10 @@ export default function RegistrationPage({ darkMode, setDarkMode }) {
                   <select id="department" name="department" value={formData.department}
                     onChange={handleChange} className={selectBase} required disabled={isLoading}>
                     <option value="" disabled className="bg-gray-900 text-gray-400">Select your department</option>
-                    <option value="Software Engineering" className="bg-gray-900 text-white">Software Engineering</option>
                     <option value="Computer Science" className="bg-gray-900 text-white">Computer Science</option>
-                    <option value="Information Communication Technology" className="bg-gray-900 text-white">Information Communication Technology</option>
+                    <option value="Electrical and Computer Engineering" className="bg-gray-900 text-white">Electrical and Computer Engineering</option>
+                    <option value="Geographical Information System" className="bg-gray-900 text-white">Geographical Information System</option>
+                    <option value="Software Engineering" className="bg-gray-900 text-white">Software Engineering</option>
                   </select>
                   <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 dark:text-gray-500">
                     <ChevronDown className="w-4 h-4" />
