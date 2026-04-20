@@ -50,12 +50,8 @@ export default function AdminLoginPage({ darkMode, setDarkMode }) {
   const [status, setStatus] = useState('idle') // idle | loading | error | fixed
   const [errorMsg, setErrorMsg] = useState('')
 
-  // Redirect if already logged in as admin
-  useEffect(() => {
-    if (!authLoading && isAdmin) {
-      navigate('/dashboard', { replace: true })
-    }
-  }, [authLoading, isAdmin, navigate])
+  // Redirect if already logged in as admin — only after a fresh login, not on link click
+  // (removed auto-redirect so the login form always shows when navigating to /admin)
 
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value })
 

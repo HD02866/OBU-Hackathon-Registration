@@ -6,11 +6,12 @@ import {
 } from 'lucide-react'
 
 const DEPARTMENTS = [
-  'Software Engineering',
   'Computer Science',
-  'Information Communication Technology',
+  'Electrical and Computer Engineering',
+  'Geographical Information System',
+  'Software Engineering',
 ]
-const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year']
+const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
 
 const inputBase =
   'w-full px-3 py-2.5 pl-10 rounded-xl border transition-all duration-200 text-sm outline-none ' +

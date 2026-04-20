@@ -23,20 +23,23 @@ import {
 } from 'lucide-react'
 
 const DEPT_ABBR = {
-  'Software Engineering': 'SE',
   'Computer Science': 'CS',
-  'Information Communication Technology': 'ICT',
+  'Electrical and Computer Engineering': 'ECE',
+  'Geographical Information System': 'GIS',
+  'Software Engineering': 'SE',
 }
 const DEPT_COLOR = {
-  'Software Engineering': 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
   'Computer Science': 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-  'Information Communication Technology': 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300',
+  'Electrical and Computer Engineering': 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300',
+  'Geographical Information System': 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300',
+  'Software Engineering': 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
 }
 const YEAR_COLOR = {
   '1st Year': 'bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300',
   '2nd Year': 'bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300',
   '3rd Year': 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300',
   '4th Year': 'bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300',
+  '5th Year': 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300',
 }
 
 const PAGE_SIZE = 10
@@ -54,7 +57,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
   const [deptFilter, setDeptFilter] = useState('all')
   const [yearFilter, setYearFilter] = useState('all')
   const [sortField, setSortField] = useState('registeredAt')
-  const [sortDir, setSortDir] = useState('desc')
+  const [sortDir, setSortDir] = useState('asc')
   const [page, setPage] = useState(1)
 
   useEffect(() => {
@@ -97,9 +100,10 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
 
   const stats = useMemo(() => ({
     total: students.length,
-    se: students.filter((s) => s.department === 'Software Engineering').length,
-    cs: students.filter((s) => s.department === 'Computer Science').length,
-    ict: students.filter((s) => s.department === 'Information Communication Technology').length,
+    cs:  students.filter((s) => s.department === 'Computer Science').length,
+    ece: students.filter((s) => s.department === 'Electrical and Computer Engineering').length,
+    gis: students.filter((s) => s.department === 'Geographical Information System').length,
+    se:  students.filter((s) => s.department === 'Software Engineering').length,
   }), [students])
 
   const toggleSort = (field) => {
@@ -136,34 +140,34 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
     navigate('/admin', { replace: true })
   }
 
-  const ctrlCls = 'px-3 py-2 rounded-xl border border-gray-200/80 dark:border-white/8 bg-white/70 dark:bg-white/6 backdrop-blur-sm text-gray-700 dark:text-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all duration-200'
+  const ctrlCls = 'px-3 py-2 rounded-xl border border-white/8 bg-white/6 backdrop-blur-sm text-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all duration-200'
 
   return (
-    <div className="min-h-screen bg-[#fdfdff] dark:bg-[#04060b] transition-colors duration-300 relative overflow-hidden">
+    <div className="min-h-screen bg-[#04060b] transition-colors duration-300 relative overflow-hidden">
       <BackgroundDecor />
       <DarkModeToggle darkMode={darkMode} setDarkMode={setDarkMode} />
 
       {/* ── Header ── */}
-      <header className="sticky top-0 z-30 bg-white/70 dark:bg-gray-900/50 backdrop-blur-2xl border-b border-gray-200/50 dark:border-white/6 shadow-sm">
+      <header className="sticky top-0 z-30 bg-gray-900/70 backdrop-blur-2xl border-b border-white/6 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md shadow-indigo-500/20">
               <Trophy className="w-4.5 h-4.5 text-white" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-gray-900 dark:text-white leading-none">OBU Hackathon</h1>
-              <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 flex items-center gap-1">
+              <h1 className="text-sm font-bold text-white leading-none">OBU Hackathon</h1>
+              <p className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1">
                 <LayoutDashboard className="w-3 h-3" /> Admin Dashboard
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100/80 dark:bg-white/6 border border-gray-200/60 dark:border-white/8">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/6 border border-white/8">
               <div className="w-5 h-5 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-[10px] font-black">
                 {currentUser?.email?.[0]?.toUpperCase() ?? 'A'}
               </div>
-              <span className="text-xs text-gray-600 dark:text-gray-400 font-medium max-w-[140px] truncate">
+              <span className="text-xs text-gray-400 font-medium max-w-[140px] truncate">
                 {currentUser?.email}
               </span>
             </div>
@@ -181,18 +185,19 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
         {/* ── Stats ── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard icon={Users} label="Total Registered" value={stats.total} color="blue" delay={0} />
-          <StatsCard icon={Code2} label="Software Engineering" value={stats.se} color="purple" delay={0.06} />
-          <StatsCard icon={Monitor} label="Computer Science" value={stats.cs} color="indigo" delay={0.12} />
-          <StatsCard icon={Network} label="ICT" value={stats.ict} color="green" delay={0.18} />
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          <StatsCard icon={Users}        label="Total Registered"              value={stats.total} color="blue"   delay={0}    />
+          <StatsCard icon={Monitor}      label="Computer Science"              value={stats.cs}    color="purple" delay={0.06} />
+          <StatsCard icon={Code2}        label="Elec. & Computer Eng."         value={stats.ece}   color="rose"   delay={0.12} />
+          <StatsCard icon={Network}      label="Geographical Info. System"     value={stats.gis}   color="green"  delay={0.18} />
+          <StatsCard icon={GraduationCap} label="Software Engineering"         value={stats.se}    color="indigo" delay={0.24} />
         </div>
 
         {/* ── Filters / Controls ── */}
         <motion.div
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.22 }}
-          className="bg-white/60 dark:bg-gray-900/40 backdrop-blur-xl rounded-2xl border border-white/70 dark:border-white/6 shadow-sm p-4 sm:p-5"
+          className="bg-gray-900/60 backdrop-blur-xl rounded-2xl border border-white/6 shadow-sm p-4 sm:p-5"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-wrap">
             {/* Search */}
@@ -214,9 +219,10 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
               <select id="dept-filter" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}
                 className={`${ctrlCls} pl-9 appearance-none pr-8 cursor-pointer`}>
                 <option value="all">All Departments</option>
-                <option value="Software Engineering">Software Engineering</option>
                 <option value="Computer Science">Computer Science</option>
-                <option value="Information Communication Technology">ICT</option>
+                <option value="Electrical and Computer Engineering">Electrical and Computer Engineering</option>
+                <option value="Geographical Information System">Geographical Information System</option>
+                <option value="Software Engineering">Software Engineering</option>
               </select>
             </div>
 
@@ -230,6 +236,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
                 <option value="2nd Year">2nd Year</option>
                 <option value="3rd Year">3rd Year</option>
                 <option value="4th Year">4th Year</option>
+                <option value="5th Year">5th Year</option>
               </select>
             </div>
 
@@ -245,12 +252,12 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
 
           {/* Active filter hint */}
           {(search || deptFilter !== 'all' || yearFilter !== 'all') && (
-            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100/80 dark:border-white/6 flex-wrap">
+            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/6 flex-wrap">
               <span className="text-xs text-gray-400 font-medium">Showing</span>
-              <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">{filtered.length}</span>
+              <span className="text-xs font-bold text-indigo-400">{filtered.length}</span>
               <span className="text-xs text-gray-400">of {students.length} students</span>
               <button onClick={() => { setSearch(''); setDeptFilter('all'); setYearFilter('all') }}
-                className="ml-auto text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 flex items-center gap-1 cursor-pointer transition-colors">
+                className="ml-auto text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1 cursor-pointer transition-colors">
                 <RefreshCw className="w-3 h-3" /> Clear filters
               </button>
             </div>
@@ -261,7 +268,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
         <motion.div
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.28 }}
-          className="bg-white/60 dark:bg-gray-900/30 backdrop-blur-xl rounded-2xl border border-white/70 dark:border-white/6 shadow-sm overflow-hidden"
+          className="bg-gray-900/50 backdrop-blur-xl rounded-2xl border border-white/6 shadow-sm overflow-hidden"
         >
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4">
@@ -270,11 +277,11 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 gap-3">
-              <div className="w-14 h-14 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center">
-                <Users className="w-7 h-7 text-gray-300 dark:text-gray-600" />
+              <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center">
+                <Users className="w-7 h-7 text-gray-600" />
               </div>
               <p className="text-sm font-semibold text-gray-400">No students found</p>
-              <p className="text-xs text-gray-300 dark:text-gray-600">
+              <p className="text-xs text-gray-600">
                 {students.length === 0 ? 'No registrations yet.' : 'Try adjusting your filters.'}
               </p>
             </div>
@@ -284,7 +291,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-100/80 dark:border-white/6 bg-gray-50/60 dark:bg-white/2">
+                    <tr className="border-b border-white/6 bg-white/2">
                       <th className="px-5 py-3.5 text-left text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider w-10">#</th>
                       {[
                         { label: 'Name', field: 'name' },
@@ -292,6 +299,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
                         { label: 'Department', field: 'department' },
                         { label: 'Year', field: 'year' },
                         { label: 'Email', field: 'email' },
+                        { label: 'Registered', field: 'registeredAt' },
                       ].map(({ label, field }) => (
                         <th key={field}
                           className="px-5 py-3.5 text-left text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider cursor-pointer hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
@@ -304,7 +312,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
                       <th className="px-5 py-3.5 text-right text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100/60 dark:divide-white/4">
+                  <tbody className="divide-y divide-white/4">
                     <AnimatePresence mode="popLayout">
                       {paginated.map((student, idx) => (
                         <motion.tr
@@ -314,12 +322,11 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
                           animate={{ opacity: 1, x: 0 }}
                           exit={{ opacity: 0, x: 8, height: 0 }}
                           transition={{ duration: 0.22, delay: idx * 0.025 }}
-                          className="hover:bg-gray-50/70 dark:hover:bg-white/3 transition-colors group"
+                          className="hover:bg-white/3 transition-colors group"
                         >
-                          <td className="px-5 py-4 text-gray-300 dark:text-gray-700 text-xs w-10">
+                          <td className="px-5 py-4 text-gray-600 text-xs w-10">
                             {(page - 1) * PAGE_SIZE + idx + 1}
-                          </td>
-                          <td className="px-5 py-4">
+                          </td>                          <td className="px-5 py-4">
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
                                 {student.name?.[0]?.toUpperCase() ?? '?'}
@@ -338,7 +345,10 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
                               {student.year}
                             </span>
                           </td>
-                          <td className="px-5 py-4 text-gray-400 dark:text-gray-500 text-xs">{student.email}</td>
+                          <td className="px-5 py-4 text-gray-400 text-xs">{student.email}</td>
+                          <td className="px-5 py-4 text-gray-500 text-xs whitespace-nowrap">
+                            {student.registeredAt?.toDate?.().toLocaleString() ?? '—'}
+                          </td>
                           <td className="px-5 py-4">
                             <div className="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
                               <motion.button
@@ -363,7 +373,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
               </div>
 
               {/* Mobile Cards */}
-              <div className="md:hidden divide-y divide-gray-100/60 dark:divide-white/4">
+              <div className="md:hidden divide-y divide-white/4">
                 <AnimatePresence mode="popLayout">
                   {paginated.map((student, idx) => (
                     <motion.div
@@ -403,7 +413,7 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
                         <span className={`px-2.5 py-1 rounded-lg text-xs font-semibold ${YEAR_COLOR[student.year] || 'bg-gray-100 text-gray-600'}`}>
                           {student.year}
                         </span>
-                        <span className="px-2.5 py-1 rounded-lg text-xs text-gray-400 bg-gray-100/80 dark:bg-white/5">{student.email}</span>
+                        <span className="px-2.5 py-1 rounded-lg text-xs text-gray-400 bg-white/5">{student.email}</span>
                       </div>
                     </motion.div>
                   ))}
@@ -412,15 +422,15 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100/80 dark:border-white/6">
+                <div className="flex items-center justify-between px-5 py-4 border-t border-white/6">
                   <p className="text-xs text-gray-400">
-                    Page <span className="font-semibold text-gray-700 dark:text-gray-200">{page}</span> of{' '}
-                    <span className="font-semibold text-gray-700 dark:text-gray-200">{totalPages}</span>
+                    Page <span className="font-semibold text-gray-200">{page}</span> of{' '}
+                    <span className="font-semibold text-gray-200">{totalPages}</span>
                     {' '}· {filtered.length} results
                   </p>
                   <div className="flex items-center gap-1">
                     <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-                      className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/6 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all">
+                      className="p-2 rounded-lg text-gray-500 hover:bg-white/6 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all">
                       <ChevronLeft className="w-4 h-4" />
                     </button>
                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -432,14 +442,14 @@ export default function DashboardPage({ darkMode, setDarkMode }) {
                         <button key={p} onClick={() => setPage(p)}
                           className={`w-8 h-8 rounded-lg text-xs font-semibold transition-all cursor-pointer ${page === p
                             ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/30'
-                            : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-white/6'
+                            : 'text-gray-500 hover:bg-white/6'
                             }`}>
                           {p}
                         </button>
                       )
                     })}
                     <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                      className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-white/6 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all">
+                      className="p-2 rounded-lg text-gray-500 hover:bg-white/6 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all">
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>

@@ -9,8 +9,25 @@ import {
   query,
   orderBy,
   onSnapshot,
+  where,
 } from 'firebase/firestore'
 import { db } from './config'
+
+/**
+ * Check if a student is already registered by studentId or email.
+ * Returns 'studentId' | 'email' | null
+ */
+export async function checkDuplicateStudent({ studentId, email }) {
+  const col = collection(db, 'students')
+
+  const byId = await getDocs(query(col, where('studentId', '==', studentId)))
+  if (!byId.empty) return 'studentId'
+
+  const byEmail = await getDocs(query(col, where('email', '==', email)))
+  if (!byEmail.empty) return 'email'
+
+  return null
+}
 
 /** Register a new student into /students collection */
 export async function registerStudent({ name, studentId, department, year, email }) {

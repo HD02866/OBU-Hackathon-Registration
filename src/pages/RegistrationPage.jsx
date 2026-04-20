@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import DarkModeToggle from '../components/DarkModeToggle.jsx'
-import { registerStudent } from '../firebase/db.js'
+import { registerStudent, checkDuplicateStudent } from '../firebase/db.js'
 import {
   User, Hash, BookOpen, GraduationCap, Mail,
   ChevronDown, Trophy, Sparkles, CheckCircle2, AlertCircle, Loader2,
@@ -107,6 +107,22 @@ export default function RegistrationPage({ darkMode, setDarkMode }) {
     setStatus('loading')
     setErrorMsg('')
     try {
+      // Duplicate check before registering
+      const duplicate = await checkDuplicateStudent({
+        studentId: formData.studentId,
+        email: formData.email,
+      })
+      if (duplicate === 'studentId') {
+        setErrorMsg('This Student ID is already registered. You cannot register twice.')
+        setStatus('error')
+        return
+      }
+      if (duplicate === 'email') {
+        setErrorMsg('This email address is already registered. You cannot register twice.')
+        setStatus('error')
+        return
+      }
+
       await registerStudent({
         name: formData.studentName,
         studentId: formData.studentId,
@@ -262,6 +278,7 @@ export default function RegistrationPage({ darkMode, setDarkMode }) {
                     <option value="2nd Year" className="bg-gray-900 text-white">2nd Year</option>
                     <option value="3rd Year" className="bg-gray-900 text-white">3rd Year</option>
                     <option value="4th Year" className="bg-gray-900 text-white">4th Year</option>
+                    <option value="5th Year" className="bg-gray-900 text-white">5th Year</option>
                   </select>
                   <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 dark:text-gray-500">
                     <ChevronDown className="w-4 h-4" />
