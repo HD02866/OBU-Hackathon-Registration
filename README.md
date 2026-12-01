@@ -1,16 +1,65 @@
-# React + Vite
+# OBU Tech Builders
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Mission:** *Learn. Build. Share. Innovate. Grow.*
 
-Currently, two official plugins are available:
+Community Collaboration & Student Management Platform for the Computer Science student community at **Oda Bultum University (OBU)**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Phase 1 Foundation Scope
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+This repository is undergoing a phased upgrade from the legacy *OBU Hackathon Registration* app into **OBU Tech Builders**. Phase 1 establishes the secure foundation:
 
-## Expanding the ESLint configuration
+- **Application Identity:** Updated branding, metadata, and technology-community UI.
+- **Secure Authentication:** Firebase Authentication (email/password, password reset, session persistence, and strict Custom Claim + Firestore profile verification).
+- **Role-Based Access Control:** `admin`, `leader` (Group Leader), and `student` roles enforced by Firestore Security Rules and Cloud Functions.
+- **Account Status Lifecycle:** `pending`, `active`, `suspended`, `inactive`, and `rejected` enforcement across frontend route guards and backend rules.
+- **Trusted Registration & Approval:** Student registration requests create `pending` accounts via a Cloud Function (`registerStudentAccount`) with server-side uniqueness checks (zero public PII exposure). Admins approve or reject via `reviewRegistration`.
+- **Legacy Data Preservation:** Existing records in the `students` collection remain untouched and read-only for Admins.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
+
+## Local Development Setup
+
+### 1. Environment Variables
+Copy `.env.example` to `.env.local` and fill in your Firebase project values:
+
+```bash
+cp .env.example .env.local
+```
+
+Set `VITE_USE_EMULATORS=true` in `.env.local` when developing or testing against the local Firebase Emulator Suite.
+
+### 2. Install Dependencies
+
+```bash
+npm install
+cd functions && npm install && cd ..
+```
+
+### 3. Run Frontend Dev Server
+
+```bash
+npm run dev
+```
+
+### 4. Run Lint, Unit Tests, and Build
+
+```bash
+npm run lint
+npm test
+npm run build
+```
+
+### 5. Run Firebase Emulator Suite, Security Rules & Cloud Functions Tests
+
+```bash
+firebase emulators:exec --only auth,firestore,storage "npm run test:rules && npm run test:functions"
+```
+
+---
+
+## Admin Provisioning & Data Migration
+
+- Initial Admin setup, role promotion, and account recovery procedures are documented in [docs/ADMIN_PROVISIONING.md](docs/ADMIN_PROVISIONING.md).
+- Legacy `students` preservation, backup, and rollback instructions are documented in [docs/DATA_PRESERVATION.md](docs/DATA_PRESERVATION.md).

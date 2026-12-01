@@ -1,43 +1,131 @@
-import { Routes, Route } from 'react-router-dom'
-import { useState, useEffect } from 'react'
-import RegistrationPage from './pages/RegistrationPage.jsx'
-import AdminLoginPage from './pages/AdminLoginPage.jsx'
-import DashboardPage from './pages/DashboardPage.jsx'
-import ProtectedRoute from './components/ProtectedRoute.jsx'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { ROLES, ROUTES } from './config/constants.js'
+import { ProtectedRoute, PublicOnlyRoute } from './components/guards/ProtectedRoute.jsx'
 
-function App() {
-  const [darkMode, setDarkMode] = useState(() => {
+import HomePage from './pages/public/HomePage.jsx'
+import AboutPage from './pages/public/AboutPage.jsx'
+import ContactPage from './pages/public/ContactPage.jsx'
+import RegisterPage from './pages/auth/RegisterPage.jsx'
+import LoginPage from './pages/auth/LoginPage.jsx'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx'
+import AccountStatusPage from './pages/auth/AccountStatusPage.jsx'
+import DashboardRedirectPage from './pages/dashboard/DashboardRedirectPage.jsx'
+import AdminFoundationPage from './pages/roles/AdminFoundationPage.jsx'
+import LeaderFoundationPage from './pages/roles/LeaderFoundationPage.jsx'
+import StudentFoundationPage from './pages/roles/StudentFoundationPage.jsx'
+
+function readInitialDarkMode() {
+  try {
     const saved = localStorage.getItem('obu-dark-mode')
-    if (saved !== null) return JSON.parse(saved)
-    return true // Default to dark mode
-  })
+    if (saved !== null) return Boolean(JSON.parse(saved))
+  } catch {
+    // Ignore malformed localStorage value
+  }
+  return true
+}
+
+export default function App() {
+  const [darkMode, setDarkMode] = useState(readInitialDarkMode)
 
   useEffect(() => {
     const root = document.documentElement
-    if (darkMode) {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
+    if (darkMode) root.classList.add('dark')
+    else root.classList.remove('dark')
+    try {
+      localStorage.setItem('obu-dark-mode', JSON.stringify(darkMode))
+    } catch {
+      // Ignore storage quota / privacy errors
     }
-    localStorage.setItem('obu-dark-mode', JSON.stringify(darkMode))
   }, [darkMode])
 
   return (
     <div className="transition-colors duration-300">
       <Routes>
-        <Route path="/" element={<RegistrationPage darkMode={darkMode} setDarkMode={setDarkMode} />} />
-        <Route path="/admin" element={<AdminLoginPage darkMode={darkMode} setDarkMode={setDarkMode} />} />
+        {/* Public Routes */}
+        <Route path={ROUTES.HOME} element={<HomePage darkMode={darkMode} setDarkMode={setDarkMode} />} />
+        <Route path={ROUTES.ABOUT} element={<AboutPage darkMode={darkMode} setDarkMode={setDarkMode} />} />
+        <Route path={ROUTES.CONTACT} element={<ContactPage darkMode={darkMode} setDarkMode={setDarkMode} />} />
+
         <Route
-          path="/dashboard"
+          path={ROUTES.REGISTER}
           element={
-            <ProtectedRoute>
-              <DashboardPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            <PublicOnlyRoute>
+              <RegisterPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path={ROUTES.LOGIN}
+          element={
+            <PublicOnlyRoute>
+              <LoginPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path={ROUTES.FORGOT_PASSWORD}
+          element={
+            <PublicOnlyRoute>
+              <ForgotPasswordPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </PublicOnlyRoute>
+          }
+        />
+
+        {/* Account Status Gates (Authenticated non-active users) */}
+        <Route
+          path={ROUTES.PENDING_APPROVAL}
+          element={
+            <ProtectedRoute requireActive={false}>
+              <AccountStatusPage darkMode={darkMode} setDarkMode={setDarkMode} />
             </ProtectedRoute>
           }
         />
+        <Route
+          path={ROUTES.ACCOUNT_STATUS}
+          element={
+            <ProtectedRoute requireActive={false}>
+              <AccountStatusPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Active Role-Based Routes */}
+        <Route
+          path={ROUTES.DASHBOARD}
+          element={
+            <ProtectedRoute>
+              <DashboardRedirectPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.ADMIN}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+              <AdminFoundationPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.LEADER}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.LEADER]}>
+              <LeaderFoundationPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentFoundationPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
       </Routes>
     </div>
   )
 }
-
-export default App

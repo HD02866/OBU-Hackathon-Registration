@@ -1,0 +1,146 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ─── Helper functions ────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function userExists() {
+      return isSignedIn() && exists(userDocPath(request.auth.uid));
+    }
+
+    function currentUserData() {
+      return get(userDocPath(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return userExists()
+        && ('accountStatus' in request.auth.token)
+        && request.auth.token.accountStatus == 'active'
+        && currentUserData().accountStatus == 'active';
+    }
+
+    function hasVerifiedRole(roleName) {
+      return isActiveUser()
+        && ('role' in request.auth.token)
+        && request.auth.token.role == roleName
+        && currentUserData().role == roleName;
+    }
+
+    function isAdmin() {
+      return hasVerifiedRole('admin');
+    }
+
+    function isLeader() {
+      return hasVerifiedRole('leader');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function hasValidProfileFields(data) {
+      return data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 300))
+        && (
+          !('profilePhotoUrl' in data)
+          || (
+            data.profilePhotoUrl is string
+            && data.profilePhotoUrl.size() <= 500
+            && (data.profilePhotoUrl == '' || data.profilePhotoUrl.matches('^https://.*'))
+          )
+        );
+    }
+
+    // ─── Users collection ────────────────────────────────────────────────────
+    // - Owners can read their own profile (including pending/suspended/rejected)
+    //   so AccountStatusPage can display the appropriate status message.
+    // - Only verified active Admins can list users.
+    // - Creation & deletion are strictly server-side.
+    // - Self-updates are restricted to allowlisted safe profile fields with strict
+    //   type and length validation.
+    // - Admin client updates cannot mutate identity, role, status, or group fields.
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if false;
+
+      allow update: if (
+        isActiveUser()
+        && isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName',
+          'bio',
+          'profilePhotoUrl',
+          'updatedAt'
+        ])
+        && hasValidProfileFields(request.resource.data)
+      ) || (
+        isAdmin()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'uid',
+          'role',
+          'accountStatus',
+          'isAdmin',
+          'approvedAt',
+          'approvedBy',
+          'rejectedAt',
+          'rejectedBy',
+          'rejectionReason',
+          'groupIds',
+          'managedGroupIds',
+          'email',
+          'emailLower',
+          'username',
+          'usernameLower',
+          'studentId',
+          'studentIdUpper',
+          'createdAt'
+        ])
+        && hasValidProfileFields(request.resource.data)
+      );
+
+      allow delete: if false;
+    }
+
+    // ─── Server-only uniqueness index collections ────────────────────────────
+    match /usernames/{usernameLower} {
+      allow read, write: if false;
+    }
+
+    match /studentIds/{studentIdUpper} {
+      allow read, write: if false;
+    }
+
+    // ─── Reconciliation queue (written by Cloud Functions only) ───────────────
+    match /reconciliationQueue/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ─── Legacy hackathon registrations (preserved read-only for Admins) ──────
+    match /students/{studentDocId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ─── Immutable audit logs (written by Cloud Functions / Admin SDK only) ───
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ─── Default deny for all other paths ────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -41,14 +40,26 @@ body {
   animation: float-slow 18s ease-in-out infinite;
 }
 
+.glow-tr {
+  animation: float-slow-reverse 20s ease-in-out infinite;
+}
+
 .glow-br {
   animation: float-slow-reverse 22s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-tl,
+  .glow-tr,
+  .glow-br {
+    animation: none;
+  }
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #6366f1;
+  background: #0ea5e9;
   border-radius: 999px;
 }

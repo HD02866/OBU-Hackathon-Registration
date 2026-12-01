@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isActive() {
+      return isSignedIn()
+        && ('accountStatus' in request.auth.token)
+        && request.auth.token.accountStatus == 'active';
+    }
+
+    function isAdmin() {
+      return isActive()
+        && ('role' in request.auth.token)
+        && request.auth.token.role == 'admin';
+    }
+
+    // Private user profile uploads:
+    // - Accessible only to the active file owner or an active Admin.
+    // - Non-active accounts (pending, suspended, inactive, rejected) are denied.
+    // - Uploads restricted to <= 2MB and jpeg/png/webp images only.
+    match /users/{userId}/profile/{fileName} {
+      allow read: if (isActive() && request.auth.uid == userId) || isAdmin();
+      allow create, update: if isActive()
+        && request.auth.uid == userId
+        && fileName.size() > 0
+        && fileName.size() <= 120
+        && request.resource != null
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if (isActive() && request.auth.uid == userId) || isAdmin();
+    }
+
+    // Default deny for everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
