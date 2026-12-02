@@ -61,11 +61,61 @@ export function subscribeToPendingUsers(onData, onError) {
 }
 
 /**
+ * Admin-only real-time listener for all community users.
+ */
+export function subscribeToAllUsers(onData, onError) {
+  const q = query(collection(db, 'users'), orderBy('createdAt', 'desc'), limit(250))
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })))
+    },
+    (err) => {
+      if (onError) onError(err)
+    }
+  )
+}
+
+/**
+ * Admin-only read-only listener for preserved legacy hackathon students.
+ */
+export function subscribeToLegacyStudents(onData, onError) {
+  const q = query(collection(db, 'students'), orderBy('registeredAt', 'desc'), limit(250))
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })))
+    },
+    (err) => {
+      if (onError) onError(err)
+    }
+  )
+}
+
+/**
  * Admin-only callable to approve or reject a pending user registration.
  */
 export async function reviewPendingRegistration({ targetUid, decision, reason = '' }) {
   const fn = httpsCallable(functions, 'reviewRegistration')
   const result = await fn({ targetUid, decision, reason })
+  return result.data
+}
+
+/**
+ * Admin-only callable to safely update user role or accountStatus.
+ */
+export async function updateUserRoleAndStatus({ targetUid, role = null, accountStatus = null, reason = '' }) {
+  const fn = httpsCallable(functions, 'updateUserRoleAndStatus')
+  const result = await fn({ targetUid, role, accountStatus, reason })
+  return result.data
+}
+
+/**
+ * Admin-only callable to update permitted academic/profile fields.
+ */
+export async function adminUpdateStudentProfile({ targetUid, fullName, department, academicYear, bio }) {
+  const fn = httpsCallable(functions, 'adminUpdateStudentProfile')
+  const result = await fn({ targetUid, fullName, department, academicYear, bio })
   return result.data
 }
 

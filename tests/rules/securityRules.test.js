@@ -44,13 +44,81 @@ beforeEach(async () => {
       role: 'admin',
       accountStatus: 'active',
     })
+    await setDoc(doc(db, 'users', 'leader1'), {
+      uid: 'leader1',
+      fullName: 'Leader One',
+      role: 'leader',
+      accountStatus: 'active',
+      managedGroupIds: ['grp1'],
+    })
+    await setDoc(doc(db, 'users', 'leader2'), {
+      uid: 'leader2',
+      fullName: 'Leader Two',
+      role: 'leader',
+      accountStatus: 'active',
+      managedGroupIds: ['grp2'],
+    })
     await setDoc(doc(db, 'users', 'studentActive'), {
       uid: 'studentActive',
       fullName: 'Active Student',
       bio: 'Hello',
       role: 'student',
       accountStatus: 'active',
+      groupIds: ['grp1'],
     })
+    await setDoc(doc(db, 'leaderProfiles', 'leader1'), {
+      uid: 'leader1',
+      isAvailableForPreference: true,
+      status: 'active',
+    })
+    await setDoc(doc(db, 'leaderProfiles', 'leader2'), {
+      uid: 'leader2',
+      isAvailableForPreference: false,
+      status: 'active',
+    })
+    await setDoc(doc(db, 'groups', 'grp1'), {
+      id: 'grp1',
+      name: 'Group One',
+      leaderUid: 'leader1',
+      status: 'active',
+    })
+    await setDoc(doc(db, 'groups', 'grp2'), {
+      id: 'grp2',
+      name: 'Group Two',
+      leaderUid: 'leader2',
+      status: 'active',
+    })
+    await setDoc(doc(db, 'groupMemberships', 'grp1_studentActive'), {
+      groupId: 'grp1',
+      userId: 'studentActive',
+      status: 'active',
+    })
+    await setDoc(doc(db, 'groupMemberships', 'grp2_otherStudent'), {
+      groupId: 'grp2',
+      userId: 'otherStudent',
+      status: 'active',
+    })
+    await setDoc(doc(db, 'preferenceConfig', 'current'), {
+      isOpen: true,
+      publishedLeaderIds: ['leader1'],
+    })
+    await setDoc(doc(db, 'leaderPreferences', 'studentActive'), {
+      uid: 'studentActive',
+      rankedLeaderIds: ['leader1'],
+    })
+    await setDoc(doc(db, 'leaderPreferences', 'otherStudent'), {
+      uid: 'otherStudent',
+      rankedLeaderIds: ['leader1'],
+    })
+    await setDoc(doc(db, 'assignmentDrafts', 'studentActive'), {
+      studentUid: 'studentActive',
+      groupId: 'grp1',
+    })
+    await setDoc(doc(db, 'publishedGroups', 'grp1'), {
+      groupId: 'grp1',
+      name: 'Group One',
+    })
+    await setDoc(doc(db, 'membershipHistory', 'hist1'), { action: 'assign' })
     await setDoc(doc(db, 'users', 'studentPending'), {
       uid: 'studentPending',
       fullName: 'Pending Student',
@@ -74,18 +142,6 @@ beforeEach(async () => {
       fullName: 'Rejected Student',
       role: 'student',
       accountStatus: 'rejected',
-    })
-    await setDoc(doc(db, 'users', 'leader1'), {
-      uid: 'leader1',
-      fullName: 'Leader One',
-      role: 'leader',
-      accountStatus: 'active',
-    })
-    await setDoc(doc(db, 'users', 'leader2'), {
-      uid: 'leader2',
-      fullName: 'Leader Two',
-      role: 'leader',
-      accountStatus: 'active',
     })
     await setDoc(doc(db, 'students', 'legacy1'), {
       name: 'Legacy Hackathon Student',
@@ -234,6 +290,62 @@ describe('Firestore Security Rules (Phase 1.2)', () => {
     await assertFails(
       updateDoc(doc(adminDb, 'users', 'studentActive'), { username: 'hijacked' })
     )
+  })
+
+  it('enforces Phase 2 group, membership, leader profile, preference privacy & publishedGroups rules', async () => {
+    const guestDb = testEnv.unauthenticatedContext().firestore()
+    const pendingDb = testEnv
+      .authenticatedContext('studentPending', { role: 'student', accountStatus: 'pending' })
+      .firestore()
+    const studentDb = testEnv
+      .authenticatedContext('studentActive', { role: 'student', accountStatus: 'active' })
+      .firestore()
+    const leaderDb = testEnv
+      .authenticatedContext('leader1', { role: 'leader', accountStatus: 'active' })
+      .firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin1', { role: 'admin', accountStatus: 'active' })
+      .firestore()
+
+    // Unauthenticated & pending blocked from publishedGroups and preferences
+    await assertFails(getDoc(doc(guestDb, 'publishedGroups', 'grp1')))
+    await assertFails(getDoc(doc(pendingDb, 'publishedGroups', 'grp1')))
+    await assertFails(getDoc(doc(guestDb, 'leaderPreferences', 'studentActive')))
+
+    // Active student: reads publishedGroups, available leaderProfiles, own group, own preference
+    await assertSucceeds(getDoc(doc(studentDb, 'publishedGroups', 'grp1')))
+    await assertSucceeds(getDoc(doc(studentDb, 'leaderProfiles', 'leader1')))
+    await assertFails(getDoc(doc(studentDb, 'leaderProfiles', 'leader2'))) // unpublished
+    await assertSucceeds(getDoc(doc(studentDb, 'groups', 'grp1')))
+    await assertFails(getDoc(doc(studentDb, 'groups', 'grp2')))
+    await assertSucceeds(getDoc(doc(studentDb, 'groupMemberships', 'grp1_studentActive')))
+    await assertFails(getDoc(doc(studentDb, 'groupMemberships', 'grp2_otherStudent')))
+
+    // Preference privacy: student reads own only, never others or list, never writes directly
+    await assertSucceeds(getDoc(doc(studentDb, 'leaderPreferences', 'studentActive')))
+    await assertFails(getDoc(doc(studentDb, 'leaderPreferences', 'otherStudent')))
+    await assertFails(getDocs(collection(studentDb, 'leaderPreferences')))
+    await assertFails(
+      setDoc(doc(studentDb, 'leaderPreferences', 'studentActive'), { rankedLeaderIds: ['leader1'] })
+    )
+    await assertFails(getDoc(doc(studentDb, 'assignmentDrafts', 'studentActive')))
+
+    // Leader isolation: leader1 reads grp1 & grp1 memberships, denied grp2, denied student preferences
+    await assertSucceeds(getDoc(doc(leaderDb, 'groups', 'grp1')))
+    await assertFails(getDoc(doc(leaderDb, 'groups', 'grp2')))
+    await assertSucceeds(getDoc(doc(leaderDb, 'groupMemberships', 'grp1_studentActive')))
+    await assertFails(getDoc(doc(leaderDb, 'groupMemberships', 'grp2_otherStudent')))
+    await assertFails(getDoc(doc(leaderDb, 'leaderPreferences', 'studentActive')))
+    await assertFails(getDocs(collection(leaderDb, 'leaderPreferences')))
+    await assertFails(getDocs(collection(leaderDb, 'assignmentDrafts')))
+    await assertFails(setDoc(doc(leaderDb, 'publishedGroups', 'grp1'), { name: 'Hacked' }))
+
+    // Admin read access & client-write blocks (must go through Cloud Functions)
+    await assertSucceeds(getDocs(collection(adminDb, 'leaderPreferences')))
+    await assertSucceeds(getDocs(collection(adminDb, 'assignmentDrafts')))
+    await assertSucceeds(getDocs(collection(adminDb, 'membershipHistory')))
+    await assertFails(setDoc(doc(adminDb, 'groups', 'clientGrp'), { name: 'Bypass' }))
+    await assertFails(setDoc(doc(adminDb, 'publishedGroups', 'clientPub'), { name: 'Bypass' }))
   })
 })
 

@@ -18,6 +18,14 @@ export const ACADEMIC_YEARS = [
   '5th Year',
 ]
 
+export const GROUP_TRACKS = [
+  'Web & Cloud Engineering',
+  'AI & Data Science',
+  'Mobile Development',
+  'Systems & Cybersecurity',
+  'General Innovation',
+]
+
 export const ROLES = {
   ADMIN: 'admin',
   LEADER: 'leader',
@@ -49,8 +57,13 @@ export const ROUTES = {
   ACCOUNT_STATUS: '/account-status',
   DASHBOARD: '/dashboard',
   ADMIN: '/admin',
+  ADMIN_STUDENTS: '/admin/students',
+  ADMIN_LEADERS: '/admin/leaders',
+  ADMIN_GROUPS: '/admin/groups',
+  ADMIN_PREFERENCES: '/admin/preferences',
   LEADER: '/leader',
   STUDENT: '/student',
+  GROUPS: '/groups',
 }
 
 export function getRoleHomeRoute(role) {

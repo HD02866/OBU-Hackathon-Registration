@@ -394,6 +394,25 @@ export async function handleUpdateUserRoleAndStatus(request, { auth, db }) {
     const targetData = targetSnap.data()
     const resolvedRole = nextRole ?? targetData.role
     const resolvedStatus = nextStatus ?? targetData.accountStatus
+
+    // Protect active groups: require unassigning a leader from active groups before demoting/restricting
+    const managedGroups = Array.isArray(targetData.managedGroupIds) ? targetData.managedGroupIds : []
+    if (
+      targetData.role === 'leader' &&
+      (resolvedRole !== 'leader' || resolvedStatus !== 'active') &&
+      managedGroups.length > 0
+    ) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Unassign this leader from their active group before removing the Leader role or restricting access.'
+      )
+    }
+
+    const leaderProfileRef = db.collection('leaderProfiles').doc(targetUid)
+    const leaderProfileSnap = await tx.get(leaderProfileRef)
+    const configRef = db.collection('preferenceConfig').doc('current')
+    const configSnap = await tx.get(configRef)
+
     const now = FieldValue.serverTimestamp()
 
     tx.update(targetRef, {
@@ -401,6 +420,25 @@ export async function handleUpdateUserRoleAndStatus(request, { auth, db }) {
       accountStatus: resolvedStatus,
       updatedAt: now,
     })
+
+    if (leaderProfileSnap.exists && (resolvedRole !== 'leader' || resolvedStatus !== 'active')) {
+      tx.update(leaderProfileRef, {
+        status: 'inactive',
+        isAvailableForPreference: false,
+        updatedAt: now,
+      })
+      if (configSnap.exists) {
+        const currentPub = Array.isArray(configSnap.data().publishedLeaderIds)
+          ? configSnap.data().publishedLeaderIds
+          : []
+        if (currentPub.includes(targetUid)) {
+          tx.update(configRef, {
+            publishedLeaderIds: currentPub.filter((id) => id !== targetUid),
+            updatedAt: now,
+          })
+        }
+      }
+    }
 
     tx.set(auditRef, {
       actorId: callerUid,

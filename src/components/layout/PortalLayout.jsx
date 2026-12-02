@@ -1,9 +1,9 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { LogOut, Terminal } from 'lucide-react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { LogOut, Terminal, Users } from 'lucide-react'
 import { useState } from 'react'
 import DarkModeToggle from '../DarkModeToggle.jsx'
 import BackgroundDecor from '../BackgroundDecor.jsx'
-import { APP_NAME, ROLE_LABELS, ROUTES } from '../../config/constants.js'
+import { APP_NAME, getRoleHomeRoute, ROLE_LABELS, ROUTES } from '../../config/constants.js'
 import { useAuth } from '../../hooks/useAuth.js'
 import { logoutUser } from '../../services/authService.js'
 
@@ -22,25 +22,58 @@ export default function PortalLayout({ darkMode, setDarkMode, title, children })
     }
   }
 
+  const homeRoute = getRoleHomeRoute(role) || ROUTES.DASHBOARD
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#04060b] text-gray-900 dark:text-gray-100 relative overflow-x-hidden transition-colors duration-300 isolate">
       <BackgroundDecor />
 
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10">
+      <header className="sticky top-0 z-30 bg-white/85 dark:bg-gray-950/85 backdrop-blur-xl border-b border-gray-200/80 dark:border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link to={ROUTES.DASHBOARD} className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-md shadow-cyan-500/20">
-              <Terminal className="w-4.5 h-4.5 text-white" />
-            </div>
-            <div>
-              <p className="text-sm font-extrabold text-gray-900 dark:text-white leading-none">
-                {APP_NAME}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                {title || ROLE_LABELS[role] || 'Member Portal'}
-              </p>
-            </div>
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link to={homeRoute} className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-md shadow-cyan-500/20">
+                <Terminal className="w-4.5 h-4.5 text-white" />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-gray-900 dark:text-white leading-none">
+                  {APP_NAME}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  {title || ROLE_LABELS[role] || 'Member Portal'}
+                </p>
+              </div>
+            </Link>
+
+            <nav className="hidden md:flex items-center gap-1">
+              <NavLink
+                to={homeRoute}
+                end
+                className={({ isActive }) =>
+                  `px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'
+                  }`
+                }
+              >
+                My Portal
+              </NavLink>
+              <NavLink
+                to={ROUTES.GROUPS}
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10'
+                  }`
+                }
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Community Groups</span>
+              </NavLink>
+            </nav>
+          </div>
 
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 dark:bg-white/10 border border-gray-200 dark:border-white/10">
@@ -70,6 +103,36 @@ export default function PortalLayout({ darkMode, setDarkMode, title, children })
               <span>{loggingOut ? 'Signing out…' : 'Logout'}</span>
             </button>
           </div>
+        </div>
+
+        {/* Mobile sub-nav */}
+        <div className="md:hidden border-t border-gray-200/70 dark:border-white/10 px-4 py-2 flex items-center gap-2">
+          <NavLink
+            to={homeRoute}
+            end
+            className={({ isActive }) =>
+              `px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                isActive
+                  ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+                  : 'text-gray-600 dark:text-gray-300'
+              }`
+            }
+          >
+            My Portal
+          </NavLink>
+          <NavLink
+            to={ROUTES.GROUPS}
+            className={({ isActive }) =>
+              `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                isActive
+                  ? 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
+                  : 'text-gray-600 dark:text-gray-300'
+              }`
+            }
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>Community Groups</span>
+          </NavLink>
         </div>
       </header>
 

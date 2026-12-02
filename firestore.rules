@@ -61,13 +61,6 @@ service cloud.firestore {
     }
 
     // ─── Users collection ────────────────────────────────────────────────────
-    // - Owners can read their own profile (including pending/suspended/rejected)
-    //   so AccountStatusPage can display the appropriate status message.
-    // - Only verified active Admins can list users.
-    // - Creation & deletion are strictly server-side.
-    // - Self-updates are restricted to allowlisted safe profile fields with strict
-    //   type and length validation.
-    // - Admin client updates cannot mutate identity, role, status, or group fields.
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
@@ -109,6 +102,62 @@ service cloud.firestore {
       );
 
       allow delete: if false;
+    }
+
+    // ─── Phase 2: Leader Profiles ────────────────────────────────────────────
+    // Admins can read all; active members can read published/available leaders;
+    // active leaders can read their own profile. All writes are Cloud-Function-only.
+    match /leaderProfiles/{leaderUid} {
+      allow get, list: if isAdmin()
+        || (isActiveUser() && resource.data.isAvailableForPreference == true && resource.data.status == 'active')
+        || (isLeader() && isOwner(leaderUid));
+      allow write: if false;
+    }
+
+    // ─── Phase 2: Groups & Memberships ───────────────────────────────────────
+    // All mutations run transactionally via Cloud Functions.
+    match /groups/{groupId} {
+      allow get, list: if isAdmin()
+        || (isLeader() && resource.data.leaderUid == request.auth.uid)
+        || (isActiveUser() && groupId in currentUserData().groupIds);
+      allow write: if false;
+    }
+
+    match /groupMemberships/{membershipId} {
+      allow get, list: if isAdmin()
+        || (isActiveUser() && resource.data.userId == request.auth.uid)
+        || (isLeader() && resource.data.groupId in currentUserData().managedGroupIds);
+      allow write: if false;
+    }
+
+    match /membershipHistory/{historyId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ─── Phase 2: Leader Preferences & Drafts ────────────────────────────────
+    // Preferences are strictly private to the owning student and Admins.
+    match /preferenceConfig/{docId} {
+      allow get: if isActiveUser();
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /leaderPreferences/{studentUid} {
+      allow get: if isAdmin() || (isActiveUser() && isOwner(studentUid));
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /assignmentDrafts/{studentUid} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ─── Phase 2: Published Community Groups (Sanitized Non-PII Snapshot) ────
+    match /publishedGroups/{groupId} {
+      allow get, list: if isActiveUser();
+      allow write: if false;
     }
 
     // ─── Server-only uniqueness index collections ────────────────────────────
