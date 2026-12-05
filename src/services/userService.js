@@ -11,7 +11,8 @@ import {
   where,
 } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
-import { db, functions } from '../firebase/config.js'
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage'
+import { db, functions, storage } from '../firebase/config.js'
 import { ACCOUNT_STATUS } from '../config/constants.js'
 
 export function subscribeToUserProfile(uid, onData, onError) {
@@ -117,6 +118,35 @@ export async function adminUpdateStudentProfile({ targetUid, fullName, departmen
   const fn = httpsCallable(functions, 'adminUpdateStudentProfile')
   const result = await fn({ targetUid, fullName, department, academicYear, bio })
   return result.data
+}
+
+/**
+ * Active user callable to update permitted profile fields and sync sanitized snapshots.
+ */
+export async function updateOwnStudentProfile(payload) {
+  const fn = httpsCallable(functions, 'updateOwnStudentProfile')
+  const result = await fn(payload)
+  return result.data
+}
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+/**
+ * Uploads a user's profile avatar to Firebase Storage (users/{uid}/profile/{file})
+ * enforcing client-side type and <=2MB size guards matching Storage Security Rules.
+ */
+export async function uploadOwnProfilePhoto(uid, file) {
+  if (!uid || !file) throw new Error('Select an image file to upload.')
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    throw new Error('Only JPEG, PNG, or WebP images are allowed.')
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('Profile photo must be 2 MB or smaller.')
+  }
+  const safeName = `${Date.now()}_${String(file.name || 'avatar.png').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 60)}`
+  const storageRef = ref(storage, `users/${uid}/profile/${safeName}`)
+  await uploadBytes(storageRef, file, { contentType: file.type })
+  return getDownloadURL(storageRef)
 }
 
 /**

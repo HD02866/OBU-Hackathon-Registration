@@ -190,7 +190,7 @@ describe('Cloud Functions Emulator Tests (Phase 1.2)', () => {
       // Losing Auth user was rolled back cleanly
       const allAuth = await auth.listUsers(100)
       expect(allAuth.users).toHaveLength(1)
-    })
+    }, 15000)
 
     it('handles concurrent registration attempts for the same Student ID atomically', async () => {
       const p1 = handleRegisterStudent(

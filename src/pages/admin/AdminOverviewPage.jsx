@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  Activity,
   Archive,
   ArrowRight,
   Clock,
@@ -14,6 +15,7 @@ import StatsCard from '../../components/shared/StatsCard.jsx'
 import { ACCOUNT_STATUS, ROLES, ROUTES } from '../../config/constants.js'
 import { getLegacyStudentsCount, subscribeToAllUsers } from '../../services/userService.js'
 import { subscribeToAdminGroups } from '../../services/groupService.js'
+import { subscribeToAdminActivities } from '../../services/activityService.js'
 import { mapAuthError } from '../../services/authService.js'
 
 const STATUS_BADGE = {
@@ -27,6 +29,7 @@ const STATUS_BADGE = {
 export default function AdminOverviewPage({ darkMode, setDarkMode }) {
   const [users, setUsers] = useState([])
   const [groups, setGroups] = useState([])
+  const [activities, setActivities] = useState([])
   const [legacyCount, setLegacyCount] = useState('—')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -48,6 +51,11 @@ export default function AdminOverviewPage({ darkMode, setDarkMode }) {
       (err) => setError(mapAuthError(err))
     )
 
+    const unsubActivities = subscribeToAdminActivities(
+      (list) => setActivities(list),
+      () => {}
+    )
+
     getLegacyStudentsCount()
       .then((count) => setLegacyCount(count))
       .catch(() => setLegacyCount('—'))
@@ -55,6 +63,7 @@ export default function AdminOverviewPage({ darkMode, setDarkMode }) {
     return () => {
       unsubUsers()
       unsubGroups()
+      unsubActivities()
     }
   }, [])
 
@@ -229,6 +238,33 @@ export default function AdminOverviewPage({ darkMode, setDarkMode }) {
                 </div>
               ))}
             </div>
+          )}
+        </section>
+
+        <section className="p-5 rounded-2xl bg-white/85 dark:bg-gray-900/65 border border-gray-200/80 dark:border-white/10 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-500" />
+              <span>Recent Community Activity</span>
+            </h2>
+            <Link
+              to={ROUTES.ADMIN_NOTIFICATIONS}
+              className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:underline"
+            >
+              View all →
+            </Link>
+          </div>
+          {activities.length === 0 ? (
+            <p className="text-xs text-gray-500 dark:text-gray-400">No recent community activity yet.</p>
+          ) : (
+            <ul className="space-y-1.5 text-xs text-gray-600 dark:text-gray-300">
+              {activities.slice(0, 5).map((act) => (
+                <li key={act.id}>
+                  <strong className="text-gray-900 dark:text-white">{act.actorName}:</strong>{' '}
+                  {act.summary}
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 

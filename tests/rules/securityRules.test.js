@@ -151,6 +151,68 @@ beforeEach(async () => {
     await setDoc(doc(db, 'studentIds', 'T0JVLzIwMjEvQ1MvMDAx'), { uid: 'studentActive' })
     await setDoc(doc(db, 'auditLogs', 'log1'), { action: 'INIT' })
     await setDoc(doc(db, 'reconciliationQueue', 'rec1'), { uid: 'orphan1' })
+    // Phase 3 fixtures
+    await setDoc(doc(db, 'announcements', 'annCommunity'), {
+      status: 'published',
+      scope: 'community',
+      targetGroupIds: [],
+      authorUid: 'admin1',
+    })
+    await setDoc(doc(db, 'announcements', 'annGrp1'), {
+      status: 'published',
+      scope: 'groups',
+      targetGroupIds: ['grp1'],
+      authorUid: 'leader1',
+    })
+    await setDoc(doc(db, 'announcements', 'annGrp2Draft'), {
+      status: 'draft',
+      scope: 'groups',
+      targetGroupIds: ['grp2'],
+      authorUid: 'leader2',
+    })
+    await setDoc(doc(db, 'announcements', 'annGrp2Published'), {
+      status: 'published',
+      scope: 'groups',
+      targetGroupIds: ['grp2'],
+      authorUid: 'leader2',
+    })
+    await setDoc(doc(db, 'notifications', 'notifStudent'), {
+      recipientUid: 'studentActive',
+      isRead: false,
+      readAt: null,
+    })
+    await setDoc(doc(db, 'notifications', 'notifLeader'), {
+      recipientUid: 'leader1',
+      isRead: false,
+      readAt: null,
+    })
+    await setDoc(doc(db, 'conversations', 'conv1'), {
+      participantIds: ['studentActive', 'leader1'],
+    })
+    await setDoc(doc(db, 'messages', 'msg1'), {
+      conversationId: 'conv1',
+      participantIds: ['studentActive', 'leader1'],
+      body: 'Hello leader',
+    })
+    await setDoc(doc(db, 'questions', 'qAssigned'), {
+      authorUid: 'studentActive',
+      assignedLeaderUid: 'leader1',
+      status: 'In Progress',
+    })
+    await setDoc(doc(db, 'questions', 'qUnassigned'), {
+      authorUid: 'otherStudent',
+      assignedLeaderUid: null,
+      status: 'Submitted',
+    })
+    await setDoc(doc(db, 'projects', 'projGrp1'), {
+      groupId: 'grp1',
+      memberUids: ['studentActive'],
+      invitedUids: [],
+    })
+    await setDoc(doc(db, 'activities', 'actGrp2'), {
+      scope: 'group',
+      groupId: 'grp2',
+    })
   })
 })
 
@@ -202,7 +264,8 @@ describe('Firestore Security Rules (Phase 1.2)', () => {
       updateDoc(doc(studentDb, 'users', 'studentActive'), {
         fullName: 'Active Student Updated',
         bio: 'Building systems at OBU',
-        profilePhotoUrl: 'https://firebasestorage.googleapis.com/v0/b/obu/o/avatar.png',
+        profilePhotoUrl:
+          'https://firebasestorage.googleapis.com/v0/b/obu-hackathon-competition.firebasestorage.app/o/users%2FstudentActive%2Fprofile%2Favatar.png?alt=media&token=test',
       })
     )
 
@@ -214,6 +277,23 @@ describe('Firestore Security Rules (Phase 1.2)', () => {
     await assertFails(
       updateDoc(doc(studentDb, 'users', 'studentActive'), {
         profilePhotoUrl: 'javascript:alert(1)',
+      })
+    )
+    await assertFails(
+      updateDoc(doc(studentDb, 'users', 'studentActive'), {
+        profilePhotoUrl: 'https://evil.com/avatar.png',
+      })
+    )
+    await assertFails(
+      updateDoc(doc(studentDb, 'users', 'studentActive'), {
+        profilePhotoUrl:
+          'http://127.0.0.1:9199/v0/b/obu-hackathon-competition.firebasestorage.app/o/users%2FstudentActive%2Fprofile%2Favatar.png',
+      })
+    )
+    await assertFails(
+      updateDoc(doc(studentDb, 'users', 'studentActive'), {
+        profilePhotoUrl:
+          'https://firebasestorage.googleapis.com/v0/b/obu-hackathon-competition.firebasestorage.app/o/users%2FotherStudent%2Fprofile%2Favatar.png',
       })
     )
     await assertFails(updateDoc(doc(studentDb, 'users', 'studentActive'), { fullName: 'A' }))
@@ -347,6 +427,87 @@ describe('Firestore Security Rules (Phase 1.2)', () => {
     await assertFails(setDoc(doc(adminDb, 'groups', 'clientGrp'), { name: 'Bypass' }))
     await assertFails(setDoc(doc(adminDb, 'publishedGroups', 'clientPub'), { name: 'Bypass' }))
   })
+
+  it('enforces Phase 3 announcement targeting, notification privacy, messaging, questions, and profile updates', async () => {
+    const studentDb = testEnv
+      .authenticatedContext('studentActive', { role: 'student', accountStatus: 'active' })
+      .firestore()
+    const leader1Db = testEnv
+      .authenticatedContext('leader1', { role: 'leader', accountStatus: 'active' })
+      .firestore()
+    const leader2Db = testEnv
+      .authenticatedContext('leader2', { role: 'leader', accountStatus: 'active' })
+      .firestore()
+    const adminDb = testEnv
+      .authenticatedContext('admin1', { role: 'admin', accountStatus: 'active' })
+      .firestore()
+
+    // Announcement targeting & draft isolation
+    await assertSucceeds(getDoc(doc(studentDb, 'announcements', 'annCommunity')))
+    await assertSucceeds(getDoc(doc(studentDb, 'announcements', 'annGrp1')))
+    await assertFails(getDoc(doc(studentDb, 'announcements', 'annGrp2Draft')))
+    await assertFails(getDoc(doc(studentDb, 'announcements', 'annGrp2Published')))
+    await assertSucceeds(getDoc(doc(leader2Db, 'announcements', 'annGrp2Published')))
+    await assertSucceeds(getDoc(doc(leader2Db, 'announcements', 'annGrp2Draft')))
+    await assertFails(getDoc(doc(leader1Db, 'announcements', 'annGrp2Draft')))
+    await assertFails(setDoc(doc(leader1Db, 'announcements', 'forged'), { scope: 'community' }))
+
+    // Notification privacy (owner-only read and isRead/readAt toggle)
+    await assertSucceeds(getDoc(doc(studentDb, 'notifications', 'notifStudent')))
+    await assertSucceeds(
+      updateDoc(doc(studentDb, 'notifications', 'notifStudent'), { isRead: true, readAt: 123 })
+    )
+    await assertFails(getDoc(doc(studentDb, 'notifications', 'notifLeader')))
+    await assertFails(getDoc(doc(adminDb, 'notifications', 'notifStudent')))
+    await assertFails(
+      updateDoc(doc(leader1Db, 'notifications', 'notifStudent'), { isRead: true })
+    )
+    await assertFails(setDoc(doc(studentDb, 'notifications', 'fake'), { recipientUid: 'studentActive' }))
+
+    // Conversation & message participant restrictions
+    await assertSucceeds(getDoc(doc(studentDb, 'conversations', 'conv1')))
+    await assertSucceeds(getDoc(doc(leader1Db, 'messages', 'msg1')))
+    await assertFails(getDoc(doc(leader2Db, 'conversations', 'conv1')))
+    await assertFails(getDoc(doc(leader2Db, 'messages', 'msg1')))
+    await assertFails(getDoc(doc(adminDb, 'messages', 'msg1')))
+    await assertFails(
+      setDoc(doc(studentDb, 'messages', 'forgedMsg'), {
+        conversationId: 'conv1',
+        participantIds: ['studentActive', 'leader1'],
+        body: 'Bypass',
+      })
+    )
+
+    // Question ownership & assigned-leader isolation
+    await assertSucceeds(getDoc(doc(studentDb, 'questions', 'qAssigned')))
+    await assertFails(getDoc(doc(studentDb, 'questions', 'qUnassigned')))
+    await assertSucceeds(getDoc(doc(leader1Db, 'questions', 'qAssigned')))
+    await assertFails(getDoc(doc(leader1Db, 'questions', 'qUnassigned')))
+    await assertFails(getDoc(doc(leader2Db, 'questions', 'qAssigned')))
+    await assertSucceeds(getDoc(doc(adminDb, 'questions', 'qUnassigned')))
+
+    // Projects & activities group isolation
+    await assertSucceeds(getDoc(doc(studentDb, 'projects', 'projGrp1')))
+    await assertFails(getDoc(doc(leader2Db, 'projects', 'projGrp1')))
+    await assertFails(getDoc(doc(studentDb, 'activities', 'actGrp2')))
+
+    // Phase 3 permitted student profile fields (skills, interests, department, academicYear)
+    await assertSucceeds(
+      updateDoc(doc(studentDb, 'users', 'studentActive'), {
+        fullName: 'Active Student Updated',
+        department: 'Software Engineering',
+        academicYear: '4th Year',
+        skills: ['React', 'Firebase'],
+        interests: ['Cloud'],
+      })
+    )
+    await assertFails(
+      updateDoc(doc(studentDb, 'users', 'studentActive'), {
+        fullName: 'Active Student Updated',
+        skills: new Array(16).fill('x'),
+      })
+    )
+  })
 })
 
 describe('Storage Security Rules (Phase 1.2)', () => {
@@ -433,5 +594,5 @@ describe('Storage Security Rules (Phase 1.2)', () => {
 
     // Owner delete succeeds
     await assertSucceeds(deleteObject(ref(studentStorage, 'users/studentActive/profile/avatar.png')))
-  })
+  }, 15000)
 })

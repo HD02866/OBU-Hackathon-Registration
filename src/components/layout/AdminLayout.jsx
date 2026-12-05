@@ -1,12 +1,16 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import {
+  Bell,
   Compass,
   FolderGit2,
+  HelpCircle,
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Megaphone,
   Menu,
+  MessageSquare,
   Shield,
   Terminal,
   Users,
@@ -14,6 +18,7 @@ import {
 } from 'lucide-react'
 import DarkModeToggle from '../DarkModeToggle.jsx'
 import BackgroundDecor from '../BackgroundDecor.jsx'
+import NotificationBell from '../shared/NotificationBell.jsx'
 import { APP_NAME, ROUTES } from '../../config/constants.js'
 import { useAuth } from '../../hooks/useAuth.js'
 import { logoutUser } from '../../services/authService.js'
@@ -24,6 +29,10 @@ const adminNav = [
   { to: ROUTES.ADMIN_LEADERS, label: 'Group Leaders', icon: Shield },
   { to: ROUTES.ADMIN_GROUPS, label: 'Groups', icon: FolderGit2 },
   { to: ROUTES.ADMIN_PREFERENCES, label: 'Preferences & Assign', icon: ListChecks },
+  { to: ROUTES.ADMIN_ANNOUNCEMENTS, label: 'Community Updates', icon: Megaphone },
+  { to: ROUTES.ADMIN_MESSAGES, label: 'Messages', icon: MessageSquare },
+  { to: ROUTES.ADMIN_QUESTIONS, label: 'Questions & Feedback', icon: HelpCircle },
+  { to: ROUTES.ADMIN_NOTIFICATIONS, label: 'Notifications', icon: Bell },
   { to: ROUTES.GROUPS, label: 'Community Groups', icon: Compass },
 ]
 
@@ -147,6 +156,7 @@ export default function AdminLayout({ darkMode, setDarkMode, title, subtitle, ch
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <NotificationBell />
             <DarkModeToggle
               darkMode={darkMode}
               setDarkMode={setDarkMode}

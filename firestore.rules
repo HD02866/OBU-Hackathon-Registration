@@ -45,17 +45,25 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isTrustedStoragePhotoUrl(url, userId) {
+      return url == ''
+        || url.matches('^https://firebasestorage\\.googleapis\\.com/v0/b/obu-hackathon-competition\\.(firebasestorage\\.app|appspot\\.com)/o/users%2F' + userId + '%2Fprofile%2F[^/?#]+(\\?.*)?$');
+    }
+
     function hasValidProfileFields(data) {
       return data.fullName is string
         && data.fullName.size() >= 2
         && data.fullName.size() <= 100
+        && (!('department' in data) || (data.department is string && data.department.size() <= 80))
+        && (!('academicYear' in data) || (data.academicYear is string && data.academicYear.size() <= 40))
         && (!('bio' in data) || (data.bio is string && data.bio.size() <= 300))
+        && (!('skills' in data) || (data.skills is list && data.skills.size() <= 15))
+        && (!('interests' in data) || (data.interests is list && data.interests.size() <= 15))
         && (
           !('profilePhotoUrl' in data)
           || (
             data.profilePhotoUrl is string
             && data.profilePhotoUrl.size() <= 500
-            && (data.profilePhotoUrl == '' || data.profilePhotoUrl.matches('^https://.*'))
           )
         );
     }
@@ -71,11 +79,19 @@ service cloud.firestore {
         && isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'fullName',
+          'department',
+          'academicYear',
           'bio',
+          'skills',
+          'interests',
           'profilePhotoUrl',
           'updatedAt'
         ])
         && hasValidProfileFields(request.resource.data)
+        && (
+          !('profilePhotoUrl' in request.resource.data.diff(resource.data).affectedKeys())
+          || isTrustedStoragePhotoUrl(request.resource.data.profilePhotoUrl, userId)
+        )
       ) || (
         isAdmin()
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
@@ -157,6 +173,89 @@ service cloud.firestore {
     // ─── Phase 2: Published Community Groups (Sanitized Non-PII Snapshot) ────
     match /publishedGroups/{groupId} {
       allow get, list: if isActiveUser();
+      allow write: if false;
+    }
+
+    // ─── Phase 3: Community Updates & Announcements ──────────────────────────
+    match /announcements/{announcementId} {
+      allow get, list: if isAdmin()
+        || (
+          isActiveUser()
+          && resource.data.status == 'published'
+          && (
+            resource.data.scope == 'community'
+            || resource.data.targetGroupIds.hasAny(currentUserData().get('groupIds', []))
+            || resource.data.targetGroupIds.hasAny(currentUserData().get('managedGroupIds', []))
+          )
+        )
+        || (
+          isLeader()
+          && resource.data.authorUid == request.auth.uid
+          && resource.data.scope == 'groups'
+          && resource.data.targetGroupIds.hasAny(currentUserData().get('managedGroupIds', []))
+        );
+      allow write: if false;
+    }
+
+    // ─── Phase 3: Private In-App Notifications ───────────────────────────────
+    match /notifications/{notificationId} {
+      allow get, list: if isActiveUser() && resource.data.recipientUid == request.auth.uid;
+      allow update: if isActiveUser()
+        && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt'])
+        && request.resource.data.isRead is bool;
+      allow create, delete: if false;
+    }
+
+    // ─── Phase 3: Private & Group Conversations / Messages ───────────────────
+    match /conversations/{conversationId} {
+      allow get, list: if isActiveUser() && request.auth.uid in resource.data.participantIds;
+      allow write: if false;
+    }
+
+    match /messages/{messageId} {
+      allow get, list: if isActiveUser() && request.auth.uid in resource.data.participantIds;
+      allow write: if false;
+    }
+
+    // ─── Phase 3: Questions & Suggestions ────────────────────────────────────
+    match /questions/{questionId} {
+      allow get, list: if isAdmin()
+        || (isActiveUser() && resource.data.authorUid == request.auth.uid)
+        || (isLeader() && resource.data.assignedLeaderUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // ─── Phase 3: Projects & Community Activities ────────────────────────────
+    match /projects/{projectId} {
+      allow get, list: if isAdmin()
+        || (
+          isActiveUser()
+          && (
+            request.auth.uid in resource.data.memberUids
+            || request.auth.uid in resource.data.invitedUids
+            || (
+              resource.data.groupId != null
+              && (
+                resource.data.groupId in currentUserData().get('groupIds', [])
+                || resource.data.groupId in currentUserData().get('managedGroupIds', [])
+              )
+            )
+          )
+        );
+      allow write: if false;
+    }
+
+    match /activities/{activityId} {
+      allow get, list: if isAdmin()
+        || (
+          isActiveUser()
+          && (
+            resource.data.scope == 'community'
+            || resource.data.groupId in currentUserData().get('groupIds', [])
+            || resource.data.groupId in currentUserData().get('managedGroupIds', [])
+          )
+        );
       allow write: if false;
     }
 

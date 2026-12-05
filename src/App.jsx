@@ -16,8 +16,24 @@ import AdminStudentsPage from './pages/admin/AdminStudentsPage.jsx'
 import AdminLeadersPage from './pages/admin/AdminLeadersPage.jsx'
 import AdminGroupsPage from './pages/admin/AdminGroupsPage.jsx'
 import AdminPreferencesPage from './pages/admin/AdminPreferencesPage.jsx'
+import AdminAnnouncementsPage from './pages/admin/AdminAnnouncementsPage.jsx'
+import AdminMessagesPage from './pages/admin/AdminMessagesPage.jsx'
+import AdminQuestionsPage from './pages/admin/AdminQuestionsPage.jsx'
+import AdminNotificationsPage from './pages/admin/AdminNotificationsPage.jsx'
 import LeaderFoundationPage from './pages/roles/LeaderFoundationPage.jsx'
+import LeaderUpdatesPage from './pages/leader/LeaderUpdatesPage.jsx'
+import LeaderMessagesPage from './pages/leader/LeaderMessagesPage.jsx'
+import LeaderQuestionsPage from './pages/leader/LeaderQuestionsPage.jsx'
+import LeaderProjectsPage from './pages/leader/LeaderProjectsPage.jsx'
 import StudentFoundationPage from './pages/roles/StudentFoundationPage.jsx'
+import StudentUpdatesPage from './pages/student/StudentUpdatesPage.jsx'
+import StudentGroupPage from './pages/student/StudentGroupPage.jsx'
+import StudentMessagesPage from './pages/student/StudentMessagesPage.jsx'
+import StudentQuestionsPage from './pages/student/StudentQuestionsPage.jsx'
+import StudentProjectsPage from './pages/student/StudentProjectsPage.jsx'
+import StudentProgressPage from './pages/student/StudentProgressPage.jsx'
+import StudentProfilePage from './pages/student/StudentProfilePage.jsx'
+import StudentSettingsPage from './pages/student/StudentSettingsPage.jsx'
 import CommunityGroupsPage from './pages/community/CommunityGroupsPage.jsx'
 
 function readInitialDarkMode() {
@@ -145,6 +161,38 @@ export default function App() {
           }
         />
         <Route
+          path={ROUTES.ADMIN_ANNOUNCEMENTS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+              <AdminAnnouncementsPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.ADMIN_MESSAGES}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+              <AdminMessagesPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.ADMIN_QUESTIONS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+              <AdminQuestionsPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.ADMIN_NOTIFICATIONS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+              <AdminNotificationsPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path={ROUTES.LEADER}
           element={
             <ProtectedRoute allowedRoles={[ROLES.LEADER]}>
@@ -153,10 +201,106 @@ export default function App() {
           }
         />
         <Route
+          path={ROUTES.LEADER_UPDATES}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.LEADER]}>
+              <LeaderUpdatesPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.LEADER_MESSAGES}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.LEADER]}>
+              <LeaderMessagesPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.LEADER_QUESTIONS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.LEADER]}>
+              <LeaderQuestionsPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.LEADER_PROJECTS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.LEADER]}>
+              <LeaderProjectsPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path={ROUTES.STUDENT}
           element={
             <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
               <StudentFoundationPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_UPDATES}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentUpdatesPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_GROUP}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentGroupPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_MESSAGES}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentMessagesPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_QUESTIONS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentQuestionsPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_PROJECTS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentProjectsPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_PROGRESS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentProgressPage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_PROFILE}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentProfilePage darkMode={darkMode} setDarkMode={setDarkMode} />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.STUDENT_SETTINGS}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.STUDENT]}>
+              <StudentSettingsPage darkMode={darkMode} setDarkMode={setDarkMode} />
             </ProtectedRoute>
           }
         />

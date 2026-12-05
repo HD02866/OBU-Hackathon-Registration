@@ -26,6 +26,30 @@ export const GROUP_TRACKS = [
   'General Innovation',
 ]
 
+export const ANNOUNCEMENT_CATEGORIES = [
+  'General Announcement',
+  'Group Announcement',
+  'Community Information',
+  'Group Information',
+  'Important Notice',
+  'Events',
+]
+
+export const QUESTION_CATEGORIES = [
+  'Technical Question',
+  'Group & Community',
+  'Platform Feedback',
+  'Feature Suggestion',
+  'Other',
+]
+
+export const QUESTION_STATUSES = [
+  'Submitted',
+  'In Progress',
+  'Resolved',
+  'Reopened',
+]
+
 export const ROLES = {
   ADMIN: 'admin',
   LEADER: 'leader',
@@ -61,8 +85,24 @@ export const ROUTES = {
   ADMIN_LEADERS: '/admin/leaders',
   ADMIN_GROUPS: '/admin/groups',
   ADMIN_PREFERENCES: '/admin/preferences',
+  ADMIN_ANNOUNCEMENTS: '/admin/announcements',
+  ADMIN_MESSAGES: '/admin/messages',
+  ADMIN_QUESTIONS: '/admin/questions',
+  ADMIN_NOTIFICATIONS: '/admin/notifications',
   LEADER: '/leader',
+  LEADER_UPDATES: '/leader/updates',
+  LEADER_MESSAGES: '/leader/messages',
+  LEADER_QUESTIONS: '/leader/questions',
+  LEADER_PROJECTS: '/leader/projects',
   STUDENT: '/student',
+  STUDENT_UPDATES: '/student/updates',
+  STUDENT_GROUP: '/student/group',
+  STUDENT_MESSAGES: '/student/messages',
+  STUDENT_QUESTIONS: '/student/questions',
+  STUDENT_PROJECTS: '/student/projects',
+  STUDENT_PROGRESS: '/student/progress',
+  STUDENT_PROFILE: '/student/profile',
+  STUDENT_SETTINGS: '/student/settings',
   GROUPS: '/groups',
 }
 

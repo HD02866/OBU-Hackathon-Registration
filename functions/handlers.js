@@ -1,5 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
+import { createSingleNotification } from './phase3Helpers.js'
 import {
   ACCOUNT_STATUSES,
   ROLES,
@@ -348,6 +349,18 @@ export async function handleReviewRegistration(request, { auth, db }) {
     throw new HttpsError('internal', 'Failed to synchronize security claims. Review was reverted.')
   }
 
+  await createSingleNotification(db, {
+    recipientUid: targetUid,
+    type: 'registration',
+    title: decision === 'approve' ? 'Registration Approved' : 'Registration Declined',
+    body:
+      decision === 'approve'
+        ? 'Your OBU Tech Builders account is now active. Welcome to the community!'
+        : reason || 'Your registration request was declined by an administrator.',
+    link: decision === 'approve' ? '/student' : '/account-status',
+    metadata: { decision },
+  }).catch(() => {})
+
   return { uid: targetUid, accountStatus: nextStatus, role: txResult.targetRole }
 }
 
@@ -493,6 +506,15 @@ export async function handleUpdateUserRoleAndStatus(request, { auth, db }) {
       .catch(() => {})
     throw new HttpsError('internal', 'Failed to synchronize security claims. Update was reverted.')
   }
+
+  await createSingleNotification(db, {
+    recipientUid: targetUid,
+    type: 'account_status',
+    title: 'Account Role or Status Updated',
+    body: `Your account is now ${txResult.resolvedStatus} (${txResult.resolvedRole}).`,
+    link: txResult.resolvedStatus === 'active' ? '/dashboard' : '/account-status',
+    metadata: { role: txResult.resolvedRole, accountStatus: txResult.resolvedStatus },
+  }).catch(() => {})
 
   return {
     uid: targetUid,

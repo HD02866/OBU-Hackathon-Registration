@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
+  Activity,
   AlertCircle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
+  Bell,
   CheckCircle2,
   Clock,
-  Save,
+  FolderKanban,
+  HelpCircle,
+  Megaphone,
+  MessageSquare,
   Shield,
   Star,
   UserCheck,
@@ -13,8 +20,8 @@ import {
   X,
 } from 'lucide-react'
 import PortalLayout from '../../components/layout/PortalLayout.jsx'
+import { ROUTES } from '../../config/constants.js'
 import { useAuth } from '../../hooks/useAuth.js'
-import { updateOwnProfile } from '../../services/userService.js'
 import { subscribeToAvailableLeaderProfiles } from '../../services/leaderService.js'
 import {
   subscribeToOwnPreference,
@@ -22,87 +29,14 @@ import {
   submitLeaderPreferences,
 } from '../../services/preferenceService.js'
 import { subscribeToPublishedGroups } from '../../services/groupService.js'
+import {
+  subscribeToCommunityAnnouncements,
+  subscribeToGroupAnnouncements,
+} from '../../services/announcementService.js'
+import { subscribeToOwnNotifications } from '../../services/notificationService.js'
+import { subscribeToMemberProjects } from '../../services/projectService.js'
+import { subscribeToCommunityActivities } from '../../services/activityService.js'
 import { mapAuthError } from '../../services/authService.js'
-
-function ProfileEditForm({ uid, initialFullName, initialBio }) {
-  const [fullName, setFullName] = useState(initialFullName)
-  const [bio, setBio] = useState(initialBio)
-  const [saving, setSaving] = useState(false)
-  const [savedMsg, setSavedMsg] = useState('')
-  const [errorMsg, setErrorMsg] = useState('')
-
-  const handleSave = async (e) => {
-    e.preventDefault()
-    setSaving(true)
-    setSavedMsg('')
-    setErrorMsg('')
-    try {
-      await updateOwnProfile(uid, { fullName, bio })
-      setSavedMsg('Profile updated securely.')
-    } catch (err) {
-      setErrorMsg(err?.message || 'Unable to update profile.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <form onSubmit={handleSave} className="space-y-4 max-w-lg">
-      {savedMsg && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{savedMsg}</span>
-        </div>
-      )}
-      {errorMsg && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-xs">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      <div>
-        <label htmlFor="profile-name" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Full Name
-        </label>
-        <input
-          id="profile-name"
-          type="text"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          minLength={2}
-          maxLength={100}
-          required
-          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-white/15 bg-white dark:bg-white/5 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-cyan-500/30"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="profile-bio" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-          Short Bio
-        </label>
-        <textarea
-          id="profile-bio"
-          rows={3}
-          maxLength={300}
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          placeholder="Share your technical interests (e.g., Web Dev, AI, Systems)…"
-          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-white/15 bg-white dark:bg-white/5 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-cyan-500/30"
-        />
-      </div>
-
-      <button
-        type="submit"
-        disabled={saving}
-        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 cursor-pointer disabled:opacity-60"
-      >
-        <Save className="w-4 h-4" />
-        <span>{saving ? 'Saving…' : 'Save Profile'}</span>
-      </button>
-    </form>
-  )
-}
 
 function PreferenceEditor({
   availableLeaders,
@@ -357,6 +291,11 @@ export default function StudentFoundationPage({ darkMode, setDarkMode }) {
   const [prefConfig, setPrefConfig] = useState(null)
   const [ownPref, setOwnPref] = useState(null)
   const [publishedGroups, setPublishedGroups] = useState([])
+  const [communityUpdates, setCommunityUpdates] = useState([])
+  const [groupUpdates, setGroupUpdates] = useState([])
+  const [notifications, setNotifications] = useState([])
+  const [projects, setProjects] = useState([])
+  const [activities, setActivities] = useState([])
   const [nowMs, setNowMs] = useState(() => Date.now())
 
   useEffect(() => {
@@ -364,93 +303,268 @@ export default function StudentFoundationPage({ darkMode, setDarkMode }) {
     return () => clearInterval(id)
   }, [])
 
+  const profileGroupIds = profile?.groupIds
   useEffect(() => {
     if (!currentUser?.uid) return undefined
     const u1 = subscribeToAvailableLeaderProfiles((l) => setAvailableLeaders(l), () => {})
     const u2 = subscribeToPreferenceConfig((c) => setPrefConfig(c), () => {})
     const u3 = subscribeToOwnPreference(currentUser.uid, (p) => setOwnPref(p), () => {})
     const u4 = subscribeToPublishedGroups((g) => setPublishedGroups(g), () => {})
+    const u5 = subscribeToCommunityAnnouncements((a) => setCommunityUpdates(a), () => {})
+    const u6 = subscribeToGroupAnnouncements(profileGroupIds, (a) => setGroupUpdates(a), () => {})
+    const u7 = subscribeToOwnNotifications(currentUser.uid, (n) => setNotifications(n), () => {})
+    const u8 = subscribeToMemberProjects(currentUser.uid, (p) => setProjects(p), () => {})
+    const u9 = subscribeToCommunityActivities((a) => setActivities(a), () => {})
     return () => {
       u1()
       u2()
       u3()
       u4()
+      u5()
+      u6()
+      u7()
+      u8()
+      u9()
     }
-  }, [currentUser?.uid])
+  }, [currentUser?.uid, profileGroupIds])
 
   const leaderMap = useMemo(
     () => new Map(availableLeaders.map((lp) => [lp.uid, lp])),
     [availableLeaders]
   )
 
-  const profileGroupIds = profile?.groupIds
   const myAssignedGroups = useMemo(() => {
     const groupIds = Array.isArray(profileGroupIds) ? profileGroupIds : []
     return publishedGroups.filter((g) => groupIds.includes(g.groupId))
   }, [publishedGroups, profileGroupIds])
+
+  const latestAnnouncements = useMemo(() => {
+    const map = new Map()
+    for (const a of [...communityUpdates, ...groupUpdates]) map.set(a.id, a)
+    return [...map.values()]
+      .sort((a, b) => (b.publishedAt?.seconds ?? 0) - (a.publishedAt?.seconds ?? 0))
+      .slice(0, 3)
+  }, [communityUpdates, groupUpdates])
 
   const deadlineDate = prefConfig?.deadline?.toDate ? prefConfig.deadline.toDate() : null
   const isPastDeadline = Boolean(deadlineDate && nowMs > deadlineDate.getTime())
   const isAssignmentsPublished = Boolean(prefConfig?.assignmentsPublished)
   const canEditPrefs = Boolean(prefConfig?.isOpen && !isPastDeadline && !isAssignmentsPublished)
 
-  const formKey = `${currentUser?.uid ?? ''}:${profile?.updatedAt?.seconds ?? ''}:${profile?.fullName ?? ''}:${profile?.bio ?? ''}`
   const prefKey = `${ownPref?.updatedAt?.seconds ?? 'new'}:${(ownPref?.rankedLeaderIds || []).join(',')}`
 
   return (
-    <PortalLayout darkMode={darkMode} setDarkMode={setDarkMode} title="Student Portal">
+    <PortalLayout darkMode={darkMode} setDarkMode={setDarkMode} title="Student Dashboard">
       <div className="space-y-6">
-        <div className="p-7 rounded-2xl bg-white/85 dark:bg-gray-900/65 border border-gray-200/80 dark:border-white/10 space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 text-xs font-bold uppercase tracking-wider">
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>Active Student Member</span>
+        {/* Welcome & Profile Summary */}
+        <div className="p-6 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {profile?.profilePhotoUrl ? (
+              <img
+                src={profile.profilePhotoUrl}
+                alt={profile.fullName}
+                className="w-14 h-14 rounded-2xl object-cover border border-white/15 shrink-0"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-[#00D4FF]/15 text-[#00D4FF] flex items-center justify-center shrink-0">
+                <UserCheck className="w-6 h-6" />
+              </div>
+            )}
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#00D4FF]/15 text-cyan-700 dark:text-[#00D4FF] text-[10px] font-bold uppercase tracking-wider">
+                {role} · {accountStatus}
+              </div>
+              <h2 className="text-xl font-black text-gray-900 dark:text-[#F8FAFC]">
+                Welcome back, {profile?.fullName}
+              </h2>
+              <p className="text-xs text-gray-600 dark:text-[#94A3B8]">
+                @{profile?.username} · {profile?.studentId} · {profile?.department} ({profile?.academicYear})
+              </p>
+            </div>
           </div>
-          <h1 className="text-2xl font-black text-gray-900 dark:text-white">
-            Welcome, {profile?.fullName}
-          </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-300">
-            @{profile?.username} · {profile?.studentId} · {profile?.department} ({profile?.academicYear})
-          </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Verified Role: <strong>{role}</strong> · Status: <strong>{accountStatus}</strong>
-          </p>
+
+          <Link
+            to={ROUTES.STUDENT_PROFILE}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-[#172033] text-gray-800 dark:text-[#F8FAFC] border border-gray-200 dark:border-white/10 hover:border-[#00D4FF]/40 self-start md:self-auto"
+          >
+            <span>Edit Profile</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#00D4FF]" />
+          </Link>
         </div>
 
-        {/* Assigned Community Group (once published) */}
-        {myAssignedGroups.length > 0 && (
-          <section className="p-6 rounded-2xl bg-gradient-to-br from-cyan-500/10 to-blue-500/10 border border-cyan-500/25 space-y-3">
-            <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
-              <h2 className="text-base font-bold text-gray-900 dark:text-white">
-                Your Assigned Group
-              </h2>
-            </div>
-            {myAssignedGroups.map((g) => (
-              <div key={g.groupId} className="text-sm space-y-1">
-                <p className="font-bold text-gray-900 dark:text-white">
-                  {g.name} <span className="text-xs font-semibold text-cyan-600 dark:text-cyan-400">({g.track})</span>
-                </p>
-                <p className="text-xs text-gray-600 dark:text-gray-300">
-                  Leader: <strong>{g.leader?.fullName || 'TBA'}</strong> · Members: {g.memberCount} / {g.capacity}
-                </p>
-              </div>
-            ))}
-          </section>
-        )}
+        {/* Quick Access */}
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Link
+            to={ROUTES.STUDENT_GROUP}
+            className="p-4 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 hover:border-[#00D4FF]/40 transition-colors"
+          >
+            <Users className="w-4 h-4 text-[#00D4FF] mb-2" />
+            <p className="text-xs font-bold text-gray-900 dark:text-[#F8FAFC]">My Group</p>
+            <p className="text-[11px] text-gray-500 dark:text-[#94A3B8]">Team &amp; group chat</p>
+          </Link>
+          <Link
+            to={ROUTES.STUDENT_MESSAGES}
+            className="p-4 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 hover:border-[#00D4FF]/40 transition-colors"
+          >
+            <MessageSquare className="w-4 h-4 text-[#22C55E] mb-2" />
+            <p className="text-xs font-bold text-gray-900 dark:text-[#F8FAFC]">Messages</p>
+            <p className="text-[11px] text-gray-500 dark:text-[#94A3B8]">Private &amp; group chats</p>
+          </Link>
+          <Link
+            to={ROUTES.STUDENT_QUESTIONS}
+            className="p-4 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 hover:border-[#00D4FF]/40 transition-colors"
+          >
+            <HelpCircle className="w-4 h-4 text-[#6366F1] mb-2" />
+            <p className="text-xs font-bold text-gray-900 dark:text-[#F8FAFC]">Ask Question</p>
+            <p className="text-[11px] text-gray-500 dark:text-[#94A3B8]">Support &amp; feedback</p>
+          </Link>
+          <Link
+            to={ROUTES.STUDENT_PROJECTS}
+            className="p-4 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 hover:border-[#00D4FF]/40 transition-colors"
+          >
+            <FolderKanban className="w-4 h-4 text-amber-400 mb-2" />
+            <p className="text-xs font-bold text-gray-900 dark:text-[#F8FAFC]">Projects</p>
+            <p className="text-[11px] text-gray-500 dark:text-[#94A3B8]">{projects.length} active</p>
+          </Link>
+        </section>
 
-        {/* Leader Preference System */}
-        <section className="p-6 rounded-2xl bg-white/85 dark:bg-gray-900/65 border border-gray-200/80 dark:border-white/10 space-y-4">
+        {/* Assigned Group & Leader + Active Projects */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <section className="p-5 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-[#F8FAFC] flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#00D4FF]" />
+                <span>Assigned Group &amp; Leader</span>
+              </h3>
+              <Link to={ROUTES.STUDENT_GROUP} className="text-xs font-semibold text-cyan-600 dark:text-[#00D4FF]">
+                Open My Group
+              </Link>
+            </div>
+            {myAssignedGroups.length === 0 ? (
+              <p className="text-xs text-gray-500 dark:text-[#94A3B8]">
+                Not assigned to a published group yet. Submit your leader preferences below when open.
+              </p>
+            ) : (
+              myAssignedGroups.map((g) => (
+                <div key={g.groupId} className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#172033] space-y-1 text-xs">
+                  <p className="font-bold text-gray-900 dark:text-[#F8FAFC]">
+                    {g.name} <span className="text-[#00D4FF]">({g.track})</span>
+                  </p>
+                  <p className="text-gray-600 dark:text-[#94A3B8]">
+                    Leader: <strong>{g.leader?.fullName || 'TBA'}</strong> · Members: {g.memberCount} / {g.capacity}
+                  </p>
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className="p-5 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-[#F8FAFC] flex items-center gap-2">
+                <FolderKanban className="w-4 h-4 text-[#6366F1]" />
+                <span>Active Projects &amp; Participation</span>
+              </h3>
+              <Link to={ROUTES.STUDENT_PROJECTS} className="text-xs font-semibold text-cyan-600 dark:text-[#00D4FF]">
+                Manage
+              </Link>
+            </div>
+            {projects.length === 0 ? (
+              <p className="text-xs text-gray-500 dark:text-[#94A3B8]">
+                No active projects yet. Start or join a project from the Projects tab.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {projects.slice(0, 3).map((p) => (
+                  <div key={p.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#172033] text-xs">
+                    <p className="font-bold text-gray-900 dark:text-[#F8FAFC]">{p.title}</p>
+                    <p className="text-[11px] text-gray-500 dark:text-[#94A3B8]">
+                      {p.track} · {(p.tasks || []).length} task(s)
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Latest Announcements, Recent Notifications & Community Activity */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <section className="p-5 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-[#F8FAFC] flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-[#00D4FF]" />
+                <span>Latest Updates</span>
+              </h3>
+              <Link to={ROUTES.STUDENT_UPDATES} className="text-xs font-semibold text-cyan-600 dark:text-[#00D4FF]">
+                View all
+              </Link>
+            </div>
+            {latestAnnouncements.length === 0 ? (
+              <p className="text-xs text-gray-500 dark:text-[#94A3B8]">No announcements yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {latestAnnouncements.map((a) => (
+                  <div key={a.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#172033] text-xs">
+                    <p className="font-bold text-gray-900 dark:text-[#F8FAFC] truncate">{a.title}</p>
+                    <p className="text-[11px] text-gray-500 dark:text-[#94A3B8] truncate">{a.category}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="p-5 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 space-y-3">
+            <h3 className="text-sm font-bold text-gray-900 dark:text-[#F8FAFC] flex items-center gap-2">
+              <Bell className="w-4 h-4 text-amber-400" />
+              <span>Recent Notifications</span>
+            </h3>
+            {notifications.length === 0 ? (
+              <p className="text-xs text-gray-500 dark:text-[#94A3B8]">You are all caught up.</p>
+            ) : (
+              <div className="space-y-2">
+                {notifications.slice(0, 4).map((n) => (
+                  <div key={n.id} className="p-3 rounded-xl bg-slate-50 dark:bg-[#172033] text-xs">
+                    <p className="font-bold text-gray-900 dark:text-[#F8FAFC] truncate">{n.title}</p>
+                    <p className="text-[11px] text-gray-500 dark:text-[#94A3B8] truncate">{n.body}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="p-5 rounded-2xl bg-white/90 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 space-y-3">
+            <h3 className="text-sm font-bold text-gray-900 dark:text-[#F8FAFC] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#22C55E]" />
+              <span>Community Activity</span>
+            </h3>
+            {activities.length === 0 ? (
+              <p className="text-xs text-gray-500 dark:text-[#94A3B8]">No recent community activity.</p>
+            ) : (
+              <ul className="space-y-2">
+                {activities.slice(0, 4).map((act) => (
+                  <li key={act.id} className="text-xs text-gray-600 dark:text-[#94A3B8]">
+                    <strong className="text-gray-900 dark:text-[#F8FAFC]">{act.actorName}:</strong>{' '}
+                    {act.summary}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Leader Preference System (Preserved from Phase 2) */}
+        <section className="p-6 rounded-2xl bg-white/85 dark:bg-[#111827] border border-gray-200/80 dark:border-white/10 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-gray-900 dark:text-white">
+              <h2 className="text-base font-bold text-gray-900 dark:text-[#F8FAFC]">
                 Group Leader Preference Selection
               </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="text-xs text-gray-500 dark:text-[#94A3B8]">
                 Choose up to 3 ranked Group Leaders. Your preferences remain private to Admins.
               </p>
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-white/10 text-gray-700 dark:text-gray-200">
-              <Clock className="w-3.5 h-3.5 text-cyan-500" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-[#172033] text-gray-700 dark:text-gray-200">
+              <Clock className="w-3.5 h-3.5 text-[#00D4FF]" />
               <span>
                 {isAssignmentsPublished
                   ? 'Locked (Assignments Published)'
@@ -466,7 +580,7 @@ export default function StudentFoundationPage({ darkMode, setDarkMode }) {
           </div>
 
           {availableLeaders.length === 0 ? (
-            <p className="text-xs text-gray-500 dark:text-gray-400 py-4">
+            <p className="text-xs text-gray-500 dark:text-[#94A3B8] py-4">
               No Group Leaders have been published for preference selection yet.
             </p>
           ) : (
@@ -480,25 +594,6 @@ export default function StudentFoundationPage({ darkMode, setDarkMode }) {
             />
           )}
         </section>
-
-        {/* Self Profile Edit */}
-        <div className="p-6 rounded-2xl bg-white/85 dark:bg-gray-900/65 border border-gray-200/80 dark:border-white/10">
-          <h2 className="text-base font-bold text-gray-900 dark:text-white mb-1">
-            My Community Profile
-          </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-            Protected fields (role, status, Student ID, department, groups) are locked by Firestore Security Rules.
-          </p>
-
-          {currentUser && (
-            <ProfileEditForm
-              key={formKey}
-              uid={currentUser.uid}
-              initialFullName={profile?.fullName ?? ''}
-              initialBio={profile?.bio ?? ''}
-            />
-          )}
-        </div>
       </div>
     </PortalLayout>
   )

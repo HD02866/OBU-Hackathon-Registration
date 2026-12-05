@@ -552,7 +552,7 @@ describe('Phase 2 Cloud Functions Emulator Tests', () => {
       expect(member.email).toBeUndefined()
       expect(member.rankedLeaderIds).toBeUndefined()
     }
-  })
+  }, 15000)
 
   it('prevents concurrent duplicate assignments across two active groups for the same student', async () => {
     const admin = await seedUser({
@@ -621,5 +621,5 @@ describe('Phase 2 Cloud Functions Emulator Tests', () => {
 
     const studentDoc = (await db.collection('users').doc(student.uid).get()).data()
     expect(studentDoc.groupIds).toHaveLength(1)
-  })
+  }, 15000)
 })

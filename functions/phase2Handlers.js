@@ -1,6 +1,7 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore'
 import { HttpsError } from 'firebase-functions/v2/https'
 import { assertActiveAdmin } from './handlers.js'
+import { processPostPublishPhase3Updates, syncGroupConversation } from './phase3Helpers.js'
 import {
   validateAdminStudentUpdate,
   validateGroupInput,
@@ -582,6 +583,7 @@ export async function handleManageGroup(request, { auth, db }) {
     return { groupId: effectiveGroupId, status: nextGroupData.status }
   })
 
+  await syncGroupConversation({ db, groupId: result.groupId }).catch(() => {})
   return result
 }
 
@@ -790,6 +792,12 @@ export async function handleManageGroupMembership(request, { auth, db }) {
       createdAt: now,
     })
   })
+
+  await Promise.all(
+    [sourceGroupId, targetGroupId]
+      .filter(Boolean)
+      .map((gid) => syncGroupConversation({ db, groupId: gid }).catch(() => {}))
+  )
 
   return { action, studentUid, sourceGroupId, targetGroupId }
 }
@@ -1201,6 +1209,7 @@ export async function handlePublishGroupAssignments(request, { auth, db }) {
 
     // Publish all active groups that have a leader or members
     let publishedCount = 0
+    const publishedGroupSnapshots = []
     for (const [gid, grp] of groupMap.entries()) {
       const memberSet = proposedByGroup.get(gid) || new Set()
       const members = [...memberSet]
@@ -1211,15 +1220,7 @@ export async function handlePublishGroupAssignments(request, { auth, db }) {
 
       const leaderUser = grp.leaderUid ? userMap.get(grp.leaderUid) : null
       const leaderProfile = grp.leaderUid ? leaderProfileMap.get(grp.leaderUid) : null
-
-      tx.update(db.collection('groups').doc(gid), {
-        memberCount: members.length,
-        isPublished: true,
-        publishedAt: grp.publishedAt || now,
-        updatedAt: now,
-      })
-
-      tx.set(db.collection('publishedGroups').doc(gid), {
+      const pubPayload = {
         groupId: gid,
         name: grp.name,
         description: grp.description,
@@ -1230,7 +1231,17 @@ export async function handlePublishGroupAssignments(request, { auth, db }) {
         members,
         publishedAt: grp.publishedAt || now,
         updatedAt: now,
+      }
+
+      tx.update(db.collection('groups').doc(gid), {
+        memberCount: members.length,
+        isPublished: true,
+        publishedAt: grp.publishedAt || now,
+        updatedAt: now,
       })
+
+      tx.set(db.collection('publishedGroups').doc(gid), pubPayload)
+      publishedGroupSnapshots.push(pubPayload)
       publishedCount += 1
     }
 
@@ -1264,8 +1275,29 @@ export async function handlePublishGroupAssignments(request, { auth, db }) {
       createdAt: now,
     })
 
-    return { publishedGroups: publishedCount, assignedStudents: draftActions.length }
+    const assignedStudents = draftActions.map((d) => ({
+      studentUid: d.studentUid,
+      groupId: d.groupId,
+      groupName: groupMap.get(d.groupId)?.name || 'Your Group',
+    }))
+
+    return {
+      publishedGroups: publishedCount,
+      assignedStudents: draftActions.length,
+      publishedGroupSnapshots,
+      assignedStudentsList: assignedStudents,
+    }
   })
 
-  return result
+  await processPostPublishPhase3Updates({
+    db,
+    callerUid,
+    publishedGroupSnapshots: result.publishedGroupSnapshots,
+    assignedStudents: result.assignedStudentsList,
+  }).catch(() => {})
+
+  return {
+    publishedGroups: result.publishedGroups,
+    assignedStudents: result.assignedStudents,
+  }
 }

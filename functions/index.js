@@ -15,6 +15,21 @@ import {
   handleUpdatePreferenceConfig,
   handleUpsertLeaderProfile,
 } from './phase2Handlers.js'
+import {
+  handleCreateOrGetConversation,
+  handleGetCommunityDirectory,
+  handleLeaderUpdateGroupInfo,
+  handleManageAnnouncement,
+  handleManageProject,
+  handleManageQuestion,
+  handleMarkConversationRead,
+  handleMarkNotificationsRead,
+  handleReplyQuestion,
+  handleSendChatMessage,
+  handleSendNotificationBroadcast,
+  handleSubmitQuestion,
+  handleUpdateOwnStudentProfile,
+} from './phase3Handlers.js'
 
 const { auth, db } = getAdminServices()
 
@@ -61,4 +76,57 @@ export const saveAssignmentDrafts = onCall((request) =>
 
 export const publishGroupAssignments = onCall((request) =>
   handlePublishGroupAssignments(request, { auth, db })
+)
+
+// ─── Phase 3 Callables ───────────────────────────────────────────────────────
+export const updateOwnStudentProfile = onCall((request) =>
+  handleUpdateOwnStudentProfile(request, { auth, db })
+)
+
+export const leaderUpdateGroupInfo = onCall((request) =>
+  handleLeaderUpdateGroupInfo(request, { auth, db })
+)
+
+export const manageAnnouncement = onCall((request) =>
+  handleManageAnnouncement(request, { auth, db })
+)
+
+export const getCommunityDirectory = onCall((request) =>
+  handleGetCommunityDirectory(request, { auth, db })
+)
+
+export const createOrGetConversation = onCall((request) =>
+  handleCreateOrGetConversation(request, { auth, db })
+)
+
+export const sendChatMessage = onCall((request) =>
+  handleSendChatMessage(request, { auth, db })
+)
+
+export const markConversationRead = onCall((request) =>
+  handleMarkConversationRead(request, { auth, db })
+)
+
+export const submitQuestion = onCall((request) =>
+  handleSubmitQuestion(request, { auth, db })
+)
+
+export const replyQuestion = onCall((request) =>
+  handleReplyQuestion(request, { auth, db })
+)
+
+export const manageQuestion = onCall((request) =>
+  handleManageQuestion(request, { auth, db })
+)
+
+export const sendNotificationBroadcast = onCall((request) =>
+  handleSendNotificationBroadcast(request, { auth, db })
+)
+
+export const markNotificationsRead = onCall((request) =>
+  handleMarkNotificationsRead(request, { auth, db })
+)
+
+export const manageProject = onCall((request) =>
+  handleManageProject(request, { auth, db })
 )

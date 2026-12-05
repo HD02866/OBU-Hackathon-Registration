@@ -83,3 +83,9 @@ export async function manageGroupMembership(payload) {
   const result = await fn(payload)
   return result.data
 }
+
+export async function leaderUpdateGroupInfo(payload) {
+  const fn = httpsCallable(functions, 'leaderUpdateGroupInfo')
+  const result = await fn(payload)
+  return result.data
+}

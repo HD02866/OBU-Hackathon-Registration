@@ -1,0 +1,201 @@
+import { FieldValue } from 'firebase-admin/firestore'
+
+/**
+ * Commits Firestore write operations in chunks of 400 to stay safely within batch limits.
+ */
+export async function commitBatchedSets(db, items) {
+  if (!items.length) return
+  for (let i = 0; i < items.length; i += 400) {
+    const chunk = items.slice(i, i + 400)
+    const batch = db.batch()
+    for (const item of chunk) {
+      batch.set(item.ref, item.data, item.options || undefined)
+    }
+    await batch.commit()
+  }
+}
+
+export function buildParticipantSnapshot(userData) {
+  return {
+    uid: userData.uid,
+    fullName: userData.fullName || '',
+    username: userData.username || '',
+    role: userData.role || 'student',
+    photoUrl: userData.profilePhotoUrl || '',
+  }
+}
+
+export async function createSingleNotification(
+  db,
+  { recipientUid, type, title, body, link = '/dashboard', metadata = {} }
+) {
+  if (!recipientUid) return
+  await db.collection('notifications').add({
+    recipientUid,
+    type,
+    title: String(title || '').slice(0, 140),
+    body: String(body || '').slice(0, 400),
+    link,
+    isRead: false,
+    readAt: null,
+    metadata,
+    createdAt: FieldValue.serverTimestamp(),
+  })
+}
+
+export async function createActivityRecord(
+  db,
+  { type, scope = 'community', groupId = null, actorUid, actorName, summary }
+) {
+  await db.collection('activities').add({
+    type,
+    scope,
+    groupId,
+    actorUid,
+    actorName,
+    summary: String(summary || '').slice(0, 240),
+    createdAt: FieldValue.serverTimestamp(),
+  })
+}
+
+/**
+ * Keeps the deterministic group conversation (`group_${groupId}`) synchronized with
+ * the group's active leader and active members.
+ */
+export async function syncGroupConversation({ db, groupId }) {
+  if (!groupId) return
+  const [groupSnap, activeMemsSnap] = await Promise.all([
+    db.collection('groups').doc(groupId).get(),
+    db
+      .collection('groupMemberships')
+      .where('groupId', '==', groupId)
+      .where('status', '==', 'active')
+      .get(),
+  ])
+
+  const convRef = db.collection('conversations').doc(`group_${groupId}`)
+  if (!groupSnap.exists || groupSnap.data().status !== 'active') {
+    const existingConv = await convRef.get()
+    if (existingConv.exists) {
+      await convRef.update({
+        participantIds: [],
+        status: 'inactive',
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+    }
+    return
+  }
+
+  const groupData = groupSnap.data()
+  const memberUids = activeMemsSnap.docs.map((d) => d.data().userId).filter(Boolean)
+  const rawParticipantIds = [...new Set([groupData.leaderUid, ...memberUids].filter(Boolean))]
+  const userSnaps = await Promise.all(
+    rawParticipantIds.map((uid) => db.collection('users').doc(uid).get())
+  )
+
+  const participantIds = []
+  const participantDetails = {}
+  for (const snap of userSnaps) {
+    if (!snap.exists || snap.data().accountStatus !== 'active') continue
+    const u = snap.data()
+    participantIds.push(u.uid)
+    participantDetails[u.uid] = buildParticipantSnapshot(u)
+  }
+
+  const existingSnap = await convRef.get()
+  const existing = existingSnap.exists ? existingSnap.data() : {}
+  const existingUnreads = existing.unreadCounts || {}
+  const unreadCounts = {}
+  for (const uid of participantIds) {
+    unreadCounts[uid] = Number(existingUnreads[uid] ?? 0)
+  }
+
+  await convRef.set(
+    {
+      id: convRef.id,
+      type: 'group',
+      groupId,
+      title: `${groupData.name} Chat`,
+      participantIds,
+      participantDetails,
+      unreadCounts,
+      status: 'active',
+      lastMessageText: existing.lastMessageText || 'Group channel ready.',
+      lastMessageAt: existing.lastMessageAt || FieldValue.serverTimestamp(),
+      lastSenderUid: existing.lastSenderUid || null,
+      createdAt: existing.createdAt || FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true }
+  )
+}
+
+/**
+ * Generates automatic Group Announcements from actual published group records,
+ * syncs group chats, logs activities, and sends group assignment notifications.
+ */
+export async function processPostPublishPhase3Updates({
+  db,
+  callerUid,
+  publishedGroupSnapshots,
+  assignedStudents,
+}) {
+  const now = FieldValue.serverTimestamp()
+  const writes = []
+
+  for (const pub of publishedGroupSnapshots) {
+    await syncGroupConversation({ db, groupId: pub.groupId })
+
+    writes.push({
+      ref: db.collection('announcements').doc(),
+      data: {
+        title: `${pub.name} — Group Assignment Released`,
+        body: `Group "${pub.name}" (${pub.track}) is now active with ${pub.memberCount} assigned member(s)${pub.leader?.fullName ? ` led by ${pub.leader.fullName}` : ''}. Open My Group to collaborate with your team.`,
+        category: 'Group Announcement',
+        scope: 'groups',
+        targetGroupIds: [pub.groupId],
+        status: 'published',
+        isPinned: false,
+        isAutoGenerated: true,
+        authorUid: callerUid,
+        authorName: 'OBU Tech Builders Admin',
+        authorRole: 'admin',
+        publishedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+    })
+
+    writes.push({
+      ref: db.collection('activities').doc(),
+      data: {
+        type: 'group_assignment',
+        scope: 'group',
+        groupId: pub.groupId,
+        actorUid: callerUid,
+        actorName: 'Admin',
+        summary: `Published group "${pub.name}" (${pub.memberCount} member(s)).`,
+        createdAt: now,
+      },
+    })
+  }
+
+  for (const item of assignedStudents) {
+    writes.push({
+      ref: db.collection('notifications').doc(),
+      data: {
+        recipientUid: item.studentUid,
+        type: 'group_assignment',
+        title: 'Group Assignment Published',
+        body: `You have been assigned to "${item.groupName}". Open My Group to view your leader and teammates.`,
+        link: '/student/group',
+        isRead: false,
+        readAt: null,
+        metadata: { groupId: item.groupId },
+        createdAt: now,
+      },
+    })
+  }
+
+  await commitBatchedSets(db, writes)
+}
